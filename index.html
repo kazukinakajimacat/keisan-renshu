@@ -525,6 +525,11 @@ button.oslot:disabled{cursor:default}
 /* ポップアップ の たかさ は、iPhone の ブラウザ の バー を のぞいた みえて いる たかさ（100dvh）に おさめる。ふるい ブラウザ は 100vh */
 .nk-mcard{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
 /* なかま の れきし：まんなか の せん に そって、ひづけ と できごと を ならべる */
+/* れきし を めくる とき：きろく の ながさ が ちがっても うえ が うごかない ように、まど は うえ に そろえて、めくる ボタン は うえ に のこす */
+.nk-modal.paged{align-items:flex-start}
+.nk-modal.paged .nk-mcard{padding-top:0}
+.nk-modal.paged .nk-mcard > *{flex-shrink:0}   /* なかみ が ながい とき に え の ばしょ が ちぢんで ずれない ように */
+.nk-mcard .nkh-nav{position:sticky;top:0;z-index:2;align-self:stretch;margin:0 -20px;padding:14px 20px 10px;background:var(--surface)}
 .nkh-wrap{width:100%;display:flex;flex-direction:column;gap:14px;text-align:left}
 .nkh{list-style:none;margin:0;padding:4px 0;position:relative}
 .nkh::before{content:"";position:absolute;left:46px;top:10px;bottom:10px;width:3px;border-radius:2px;background:color-mix(in srgb,var(--blue) 55%,transparent)}
@@ -580,6 +585,7 @@ button.nkd{font:inherit;color:inherit;border:0;cursor:pointer}
 .nkd small{font-size:11px;color:var(--muted);font-weight:700;line-height:1.4}
 .nkd.iede img{opacity:.4;filter:grayscale(.6)}
 .nkd.iede b{color:var(--muted)}
+.nkd .nkd-n{font-style:normal;font-size:11px;font-weight:900;line-height:1.4;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:3px}
 .nk-shadow{display:block;width:72px;height:86px;background:var(--ink);opacity:.16;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:50% 100%;mask-position:50% 100%}
 /* え を ながおし しても プレビューや メニューを ださない */
 img,svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
@@ -973,6 +979,11 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     </div>
   </div></div>
   <div class="nk-modal" id="nkModal" hidden><div class="nk-mcard" role="dialog" aria-modal="true" aria-labelledby="nkMTitle">
+    <div class="cal-nav nkh-nav" id="nkMNav" hidden>
+      <button type="button" class="cal-b" id="nkMPrev" aria-label="まえの きろく">◀ まえ</button>
+      <div class="ct num" id="nkMNavT" aria-live="polite"></div>
+      <button type="button" class="cal-b" id="nkMNext" aria-label="つぎの きろく">つぎ ▶</button>
+    </div>
     <div class="nk-mpic" id="nkMPic"></div>
     <h2 id="nkMTitle"></h2>
     <p id="nkMText"></p>
@@ -4253,8 +4264,15 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       window.scrollTo({top: pageLockY, behavior: "instant"}); pageLockY = null;
     }
   }
-  function nkModal({pic, title, text, name, buttons, hist}){
+  function nkModal({pic, title, text, name, buttons, hist, nav}){
     nkModalOpen = true;
+    $("nkModal").classList.toggle("paged", !!nav);
+    $("nkMNav").hidden = !nav;   // nav：{i, n, go}。おなじ なかま の きろく を めくる（れきし だけ）
+    if(nav){
+      $("nkMNavT").innerHTML = `${nav.i+1} / ${nav.n}<small>あたらしい じゅん</small>`;
+      $("nkMPrev").disabled = nav.i === 0; $("nkMNext").disabled = nav.i === nav.n-1;
+      $("nkMPrev").onclick = ()=>nav.go(nav.i-1); $("nkMNext").onclick = ()=>nav.go(nav.i+1);
+    }
     if(mode==="drill" && current) stopTimer();   // ひらいて いる あいだ は 10びょう タイマーを とめる
     $("nkMPic").innerHTML = pic || ""; $("nkMPic").classList.toggle("ms", /ms-pic|nkms-old/.test(pic||""));
     $("nkMTitle").textContent = title; $("nkMText").innerHTML = text || ""; $("nkMText").hidden = !text;
@@ -4393,9 +4411,15 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     setPets("happy","happy"); say("cat", "ただいま！また いっしょに がんばろうにゃ");
   });
 
+  const nkDexNew = () => [...((stats.nk && stats.nk.dex) || [])].reverse().sort((a, b)=>a.at < b.at ? 1 : a.at > b.at ? -1 : 0);   // あたらしい じゅん
+  // その しゅるい の きろく ぜんぶ（あたらしい じゅん）。"cur"（いま そだてて いる こ）か、nk.dex の ばんごう。
+  // たまご の うち は なに が うまれるか ひみつ なので、いま の たまご は いれない
+  function nkRecs(id){
+    const nk = stats.nk || {}, L = nkDexNew().filter(e=>e.id===id).map(e=>String(nk.dex.indexOf(e)));
+    return nk.cur && nk.cur.id===id && nkStage(nk.cur) > 0 ? ["cur", ...L] : L;
+  }
   function renderNkDex(){
-    const nk = stats.nk || {dex:[]}, box = $("nkDex");
-    const dex = [...(nk.dex||[])].reverse().sort((a, b)=>a.at < b.at ? 1 : a.at > b.at ? -1 : 0);   // あたらしい じゅん
+    const nk = stats.nk || {dex:[]}, box = $("nkDex"), dex = nkDexNew();
     const got = nkCollected();
     $("nkDexCount").textContent = `あつめた ${got.size} / ${NK_LIST.length}`;
     const card = (e, cur) => {
@@ -4403,13 +4427,20 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       const stage = e.stage, iede = e.result==="iede";
       const src = nkImgSrc(e.id, stage, iede ? "s" : "n");
       const nm = stage===0 && cur ? "なぞの たまご" : (e.name || sp.name);
+      const n = stage===0 && cur ? 1 : nkRecs(e.id).length;
       const note = cur ? `いくせいちゅうだよ（${nkLabel(sp, stage)}）`
         : iede ? "いえでしちゃったよ" : `たびだったよ（${nkLabel(sp, stage)}で）`;
-      return `<button type="button" class="nkd ${iede?"iede":""} ${cur?"cur":""}" data-h="${cur ? "cur" : nk.dex.indexOf(e)}" aria-label="${nm}の れきし"><img src="${src}" alt="" loading="lazy" style="scale:${NK_SCALE[stage]}"><b>${nm}</b><small>${m}がつ・${note}</small></button>`;
+      return `<button type="button" class="nkd ${iede?"iede":""} ${cur?"cur":""}" data-h="${cur ? "cur" : nk.dex.indexOf(e)}" aria-label="${nm}の れきし"><img src="${src}" alt="" loading="lazy" style="scale:${NK_SCALE[stage]}"><b>${nm}</b><small>${m}がつ・${note}</small>${n > 1 ? `<em class="nkd-n">きろく ${n}つ</em>` : ""}</button>`;
     };
     const items = [];
     if(nk.cur) items.push(card({id:nk.cur.id, name:nk.cur.name, stage:nkStage(nk.cur), month:nk.cur.start.slice(0,7), result:"cur"}, true));
-    dex.forEach(e=>items.push(card(e, false)));
+    // カード は 1しゅるい 1まい。なんかい も きた こ は、れきし の なか で「まえ／つぎ」で めくる。
+    // カード に だす のは、いま いる こ → たびだった とき → いちばん あたらしい いえで の じゅん
+    const done = new Set(nk.cur && nkStage(nk.cur) > 0 ? [nk.cur.id] : []);
+    dex.forEach(e=>{
+      if(done.has(e.id)) return; done.add(e.id);
+      items.push(card(dex.find(x=>x.id===e.id && x.result==="tabidachi") || e, false));
+    });
     // いま そだてて いる こ は、たまご の うち も かげ を ださない（だすと 12しゅるい なのに 13まい に なる）
     const shown = new Set([...(nk.dex||[]).map(e=>e.id), ...(nk.cur ? [nk.cur.id] : [])]);
     const unseen = NK_LIST.filter(sp=>!shown.has(sp.id)).map(sp=>`<div class="nkd unseen"><i class="nk-shadow" style="-webkit-mask-image:url(nakama/${sp.id}/adult_n.webp);mask-image:url(nakama/${sp.id}/adult_n.webp)" aria-hidden="true"></i><b>？？？</b><small>まだ あって いない</small></div>`);
@@ -4437,6 +4468,11 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     if(!e) return;
     const sp = nkSp(e.id), stage = cur ? nkStage(e) : e.stage, iede = !cur && e.result === "iede";
     const nm = stage===0 && cur ? "なぞの たまご" : (e.name || sp.name);
+    const recs = cur && stage===0 ? [h] : nkRecs(e.id), at = recs.indexOf(String(h));
+    const nav = recs.length > 1 && at >= 0 ? {i:at, n:recs.length, go:i=>{
+      nkShowHist(recs[i]); document.querySelector("#nkModal .nk-mcard").scrollTop = 0;
+      const a = $(i > at ? "nkMNext" : "nkMPrev"), b = $(i > at ? "nkMPrev" : "nkMNext"); (a.disabled ? b : a).focus({preventScroll:true});
+    }} : null;
     const T = todayKey(), known = !!(e.start && e.days);
     const ev = [];   // {date, icon, title, sub}
     if(known){
@@ -4470,7 +4506,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const msg = bye ? "そだてて くれて ありがとう。<br>また あおうね！" : "";
     const prep = {}; prep.p = nkHistFile({id:e.id, src, base, stage, title:`${nm}の れきし`, msg, ev, st}).then(f=>(prep.file = f));
     nkModal({pic: nkPicHTML(src, "pop", stage).replace("<img ", `<img onerror="this.onerror=null;this.src='${base}'" `), title:`${nm}の れきし`,
-      text: msg ? `${nm}「${msg}」` : "", hist: tl + sum,
+      text: msg ? `${nm}「${msg}」` : "", hist: tl + sum, nav,
       buttons:[{label:"とじる"}, {label:"ほぞんする", ghost:true, onClick:()=>{ msSave(prep); return false; }}]});
   }
   /* れきし を 1まいの え（PNG）に する。ほぞん の しかた は とくべつ シール と おなじ（msSave） */
