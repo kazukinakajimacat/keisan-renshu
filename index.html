@@ -2813,7 +2813,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       gbest={};   // ます けいさんの さいこう タイムも けす
       tlog = {}; try{ localStorage.removeItem(TLOG_KEY); }catch(e){}   // あそんだ じかんの グラフも けす（きょうの じかんの くぎりは のこす）
       KJ.wipeNotes();   // かんじ ノート（みないで かいた じ）も けす
-      try{ localStorage.removeItem(STORE); localStorage.removeItem(STATS); localStorage.removeItem(GBEST_KEY); }catch(e){}
+      try{ localStorage.removeItem(STORE); localStorage.removeItem(STATS); localStorage.removeItem(GBEST_KEY); localStorage.removeItem(NKDEX_KEY); }catch(e){}
       markDirty();
       renderHistory();
       // がめんの うえの「きょうの もくひょう」「きょうの シール」なども すぐ もとに もどす
@@ -3845,6 +3845,21 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   const dkDiff = (a, b) => Math.round((dkDate(b)-dkDate(a))/86400000);   // b − a（にち）
   const dkMonthEndNext = k => { const d=dkDate(k); return dayKey(new Date(d.getFullYear(), d.getMonth()+1, 1)); };
   function nkData(){ return stats.nk || (stats.nk = {cur:null, dex:[], nextEgg:null, queue:[]}); }
+  /* いえで・たびだち の きろく は、ずっと のこす。
+     アプリ を 2つ ひらいて いると、ふるい ほう の がめん が ほぞん した とき に stats ごと うわがき されて きえて しまう ので、
+     べつ の ばしょ（NKDEX_KEY）にも ためて おいて、たりない ぶん を もどす。けす のは「記録と苦手データを消す」だけ */
+  const NKDEX_KEY = "sansu-drill-nkdex-v1";
+  const nkDexKey = e => e.start ? `${e.id}|${e.start}` : `${e.id}|${e.month}|${e.at}`;   // 2026-10-28 より まえ の きろく は start が ない
+  function nkDexSync(){
+    const nk = nkData(); let keep = [];
+    try{ const v = JSON.parse(localStorage.getItem(NKDEX_KEY) || "[]"); if(Array.isArray(v)) keep = v.filter(e=>e && e.id && e.month && e.at); }catch(e){}
+    const have = new Set(nk.dex.map(nkDexKey)), kept = new Set(keep.map(nkDexKey));
+    const back = keep.filter(e=>!have.has(nkDexKey(e))), add = nk.dex.filter(e=>!kept.has(nkDexKey(e)));
+    nk.dex.push(...back);   // うしろ に たす（まえ の ばんごう を つかって いる たびだち シール が ずれない ように）
+    if(add.length) try{ localStorage.setItem(NKDEX_KEY, JSON.stringify([...keep, ...add])); }catch(e){}
+    // もう いなく なった こ が、ふるい がめん の ほぞん で もどって きて いたら、そだてて いる こ から はずす
+    if(nk.cur && nk.dex.some(e=>nkDexKey(e)===nkDexKey(nk.cur))) nk.cur = null;
+  }
   // そだつ のに ひつような ひかず。2026-10-17 から の たまご（full）は ちぢめない。
   // それより まえに とどいた たまごは、まえの きまり（つきの とちゅう から なら のこりの ひかずに あわせて ちぢめる）の まま
   function nkThresholds(cur, base=NK_BASE){
@@ -3895,6 +3910,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   function nkTick(){
     if(!NK_LIST.length) return;
     const nk = nkData(), T = todayKey();
+    nkDexSync();
     nkCapInit(nk.cur);
     if(nk.cur && nkMissed(nk.cur, T) >= 3){
       const c = nk.cur, e = {id:c.id, name:c.name, stage:nkStage(c), month:c.start.slice(0,7), result:"iede", at:T, ...nkHistKeep(c)};
@@ -3902,10 +3918,12 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       const lim = dkMonthEndNext(c.start);
       nk.nextEgg = T < lim ? dkAdd(T, 1) : null;     // いえでの よくじつに あたらしい たまご
       nk.queue.push({t:"iede", e});
+      nkDexSync();
     }
     if(nk.cur && nk.cur.start.slice(0,7) < T.slice(0,7)){   // とけいが もどっても たびだたない
       const c = nk.cur, e = {id:c.id, name:c.name, stage:nkStage(c), month:c.start.slice(0,7), result:"tabidachi", at:T, ...nkHistKeep(c)};
       nk.dex.push(e); nk.cur = null; nk.nextEgg = null;
+      nkDexSync();
       nk.queue.push({t:"depart", e});
       if(e.stage > 0 && Date.now() >= NKMS_FROM){ nkMsGot()[nkMsKey(e)] = T; nk.queue.push({t:"nkms", i:nk.dex.length-1}); }   // たびだち シール
       if(mcUnlocked() && !mcData().announced) nk.queue.push({t:"mcUnlock"});
@@ -4376,7 +4394,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   });
 
   function renderNkDex(){
-    const nk = stats.nk || {dex:[]}, box = $("nkDex"), dex = [...(nk.dex||[])].reverse();
+    const nk = stats.nk || {dex:[]}, box = $("nkDex");
+    const dex = [...(nk.dex||[])].reverse().sort((a, b)=>a.at < b.at ? 1 : a.at > b.at ? -1 : 0);   // あたらしい じゅん
     const got = nkCollected();
     $("nkDexCount").textContent = `あつめた ${got.size} / ${NK_LIST.length}`;
     const card = (e, cur) => {
