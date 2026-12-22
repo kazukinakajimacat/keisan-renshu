@@ -11,7 +11,7 @@
 <script src="drill/patterns.js?v=202611081340"></script>
 <script src="kanji/strokes.js?v=202611032340"></script>
 <script src="kanji/kanji.js?v=202612222300"></script>
-<link rel="stylesheet" href="kanji/kanji.css?v=202611082230">
+<link rel="stylesheet" href="kanji/kanji.css?v=202612222300">
 <script src="eigo/data.js?v=202612222300"></script>
 <script src="eigo/eigo.js?v=202612222300"></script>
 <link rel="stylesheet" href="eigo/eigo.css?v=202612222300">
@@ -1173,6 +1173,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     <section class="zk-panel" id="knZkSec" hidden>
       <h3>かんじ ノート <span class="num" id="knZkN"></span></h3>
       <div id="knZk"></div>
+    </section>
+    <section class="zk-panel" id="egZkSec" hidden>
+      <h3>えいご ずかん <span class="num" id="egZkN"></span></h3>
+      <div id="egZk"></div>
     </section>
     <section class="zk-panel">
       <h3>なかま ずかん <span id="nkDexCount"></span></h3>
@@ -2839,6 +2843,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       gbest={};   // ます けいさんの さいこう タイムも けす
       tlog = {}; try{ localStorage.removeItem(TLOG_KEY); }catch(e){}   // あそんだ じかんの グラフも けす（きょうの じかんの くぎりは のこす）
       KJ.wipeNotes();   // かんじ ノート（みないで かいた じ）も けす
+      EG.wipeNotes();   // えいご ノート も けす
       try{ localStorage.removeItem(STORE); localStorage.removeItem(STATS); localStorage.removeItem(GBEST_KEY); localStorage.removeItem(NKDEX_KEY); }catch(e){}
       markDirty();
       renderHistory();
@@ -4157,7 +4162,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     return e && e.getClientRects().length && !e.closest("[hidden]") ? e : null; };
   // おしらせ・ポップアップ が でて いる あいだ は まつ
   const tourBusy = () => !$("nkModal").hidden || !$("mcModal").hidden || !$("overlay").hidden || !$("paModal").hidden || !$("pinPop").hidden
-    || !$("missPop").hidden || !$("ckPop").hidden || !$("egPop").hidden || tlShowing || !!(stats.nk && stats.nk.queue && stats.nk.queue.length);
+    || !$("missPop").hidden || !$("ckPop").hidden || !$("egPop").hidden || window.ItemPicker.isOpen() || tlShowing || !!(stats.nk && stats.nk.queue && stats.nk.queue.length);
   // かんじ は「じが まだ えらばれて いない」とき（kanji0）と ふつう（kanji）を べつに おぼえる。
   // じを えらぶ まえ に ひらいて も、えらんだ あと に ひらいた とき に ふつう の あんない が でる
   const tourKjEmpty = () => { const e = $("kjEmpty"); return !!(e && !e.hidden && e.getClientRects().length); };
@@ -4918,6 +4923,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   }));
   function renderZukan(){
     KJ.renderZukan($("knZkSec"), $("knZk"), $("knZkN"));
+    EG.renderZukan($("egZkSec"), $("egZk"), $("egZkN"));
     // かず は ぜんぶ（たしざん 225・ひきざん 225）で かぞえる
     const FA = ZK30_ADD.flat(), FS = ZK30_SUB.flat();
     const ZK_TOTAL = FA.length + FS.length;
@@ -5511,7 +5517,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target, k = e.key;
     if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-    if(!$("nkModal").hidden || !$("mcModal").hidden || !$("overlay").hidden) return;
+    if(!$("nkModal").hidden || !$("mcModal").hidden || !$("overlay").hidden || window.ItemPicker.isOpen()) return;
     if(k === "Enter" && mode === "drill" && current && current.pad && !kbOn($("nextBtn"))){
       e.preventDefault(); const g = kbBtn("padGo"); if(g) g.click(); return;   // すうじ ボタン：Enter で こたえる（フォーカス して いる すうじ は おさない）
     }

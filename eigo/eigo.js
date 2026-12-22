@@ -122,6 +122,7 @@
       <div class="fb" id="egFb" aria-live="polite"></div>
       <div class="card kj-card eg-wcard" id="egWCard" hidden>
         <div class="tags"><span class="ptag" id="egWTag"></span></div>
+        <div class="kj-btns"><button type="button" class="kj-nbtn" id="egPickBtn">えらぶ</button><button type="button" class="kj-nbtn" id="egNoteBtn" aria-label="えいご ノート">ノート</button></div>
         <div class="kj-ex eg-wex2" id="egWEx"></div>
         <div class="kj-row">
           <div class="kj-model" id="egModel" aria-hidden="true"><canvas id="egModelC"></canvas><span>おてほん</span></div>
@@ -147,9 +148,9 @@
     top.querySelectorAll("[data-eg]").forEach(b=>b.addEventListener("click", ()=>{
       if(b.dataset.eg===area) return;
       area = b.dataset.eg; try{ localStorage.setItem(AREA_KEY, area); }catch(e){}
-      start();
+      picks = null; start();
       const w = pick(["cat","dog"]);
-      api.say(w, {alpha:"アルファベットの もじを おぼえよう", word:"えを みたり きいたり して えいごの ことばを おぼえよう",
+      api.say(w, {alpha:"アルファベットの もじを おぼえよう", word:"えを みて えいごの ことばを おぼえよう",
         write:"アルファベットを かいて みよう", wwrite:"えいごの ことばを かいて みよう"}[area] + (w==="cat" ? "にゃ" : " わん"));
     }));
 
@@ -182,6 +183,7 @@
         else { if(i<round.length) d.className = round[i].ok ? "ok" : "ng"; else if(i===round.length) d.className = "now"; }
         t.appendChild(d); }
       $("egNo").textContent = isW() ? Math.min(wi+1, n) : Math.min(round.length+1, ROUND);
+      if(isW()) $("egTot").textContent = n;   // えらんだ とき は その かず
       $("egOk").textContent = round.filter(r=>r.ok).length;
     }
     function showView(v){   // "q"（えらぶ）・"w"（かく）・"r"（けっか）
@@ -485,6 +487,7 @@
       const ds = w.units.map(U=>normD(U.inks, refsOf(U))), g = gradeD(ds.reduce((a,b)=>a+b, 0)/ds.length), ok = g !== "oshii", ms = performance.now() - w.t0;
       wres[wi].push({st, k:w.item, g, ok, miss:w.miss, log:w.log, ms});
       if(st===0 && w.side) traced = w.units.flatMap(U=>refsOf(U).map(r=>r.path));
+      if(isWW() ? st===1 : st===2) noteAdd(w.item, w.units.flatMap(U=>U.inks), g);
       if(st > 0){
         const t = egStat(), s = isWW() ? ((t.ww || (t.ww = {}))[w.item] || (t.ww[w.item] = {n:0, miss:0})) : wrStat(w.item);
         s.n++; if(!ok) s.miss++; s.r = ((s.r || "") + GR[g].c).slice(-RECENT);
@@ -542,7 +545,7 @@
       active = true; logged = false; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null;
       markArea(); round = []; cur = null; w = null; wlist = []; rid = Date.now().toString(36);
       $("egPop").hidden = true;
-      if(isW()){ wlist = isWW() ? rankWords().slice(0, WW_ROUND) : rankLetters().slice(0, W_ROUND); wi = 0; st = 0; traced = null; wres = wlist.map(()=>[]); showView("w"); startWrite(); }
+      if(isW()){ wlist = picks ? [...picks] : isWW() ? rankWords().slice(0, WW_ROUND) : rankLetters().slice(0, W_ROUND); wi = 0; st = 0; traced = null; wres = wlist.map(()=>[]); showView("w"); startWrite(); }
       else { showView("q"); nextQ(); }
     }
     // とちゅう で やめた とき（ほかの コース・ホーム へ／アプリ を とじる）：こたえた ぶん だけ きろく に のこす
@@ -557,10 +560,123 @@
       api.logSession({k:"eigo", a:area, n:round.length, ok:okN, ms:Math.round(avg)});
     }
     window.addEventListener("pagehide", savePartial);
-    function stop(){ savePartial(); active = false; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null; ink = null; pid = null; cur = null; $("egPop").hidden = true; if(canSpeak) try{ speechSynthesis.cancel(); }catch(e){} }
+    function stop(){ savePartial(); active = false; picks = null; noteEl.hidden = true; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null; ink = null; pid = null; cur = null; $("egPop").hidden = true; if(canSpeak) try{ speechSynthesis.cancel(); }catch(e){} }
     $("egAgain").addEventListener("click", ()=>{ start(); window.scrollTo({top:0}); });
     // キーボード：1〜4 で せんたくし、Enter で つぎへ
     function key(d){ if(!active || !cur || isW() || !$("egPop").hidden) return false; const b = $("egCh").querySelector(`[data-i="${d}"]`); if(b && !b.disabled){ b.click(); return true; } return false; }
+
+
+    /* ---------- えらぶ（もじを かく・たんごを かく） ----------
+       picks：こども が「えらぶ」で えらんだ もの（なければ おまかせ）。えいご の がめん を でる か、れんしゅう を かえる まで つづく */
+    let picks = null;
+    const CAT_NAME = {animal:"どうぶつ", food:"たべもの", color:"いろ", number:"かず", ride:"のりもの", body:"からだ", nature:"しぜん"};
+    function openPicker(){
+      const groups = isWW()
+        ? Object.keys(CAT_NAME).map(c=>({label:CAT_NAME[c], items:W_WORDS.filter(x=>x.c===c).map(x=>({v:x.w, html:`<span class="eg-emo">${x.e}</span><b class="eg-let">${x.w}</b>`}))})).filter(g=>g.items.length)
+        : [{label:"おおもじ", items:UPPER.split("").map(k=>({v:k, html:`<b class="eg-let">${k}</b>`}))}, {label:"こもじ", items:LOWER.split("").map(k=>({v:k, html:`<b class="eg-let">${k}</b>`}))}];
+      window.ItemPicker.open({title: isWW() ? "かく たんごを えらぼう" : "かく もじを えらぼう", groups, selected: picks || [],
+        onStart(list){ savePartial(); picks = list; start(); window.scrollTo({top:0}); }});
+    }
+    $("egPickBtn").addEventListener("click", openPicker);
+
+    /* ---------- えいご ノート ----------
+       もじ は「みないで かく」、たんご は「みて かく」で かいた もの を そのまま のこす（1つ ごと に はじめて の 1まい と あたらしい 10まい）。
+       ざひょう は 0.5 たんい で まるめて 2もじ（91 しんすう）ずつ に する。ふで の くぎり は くうはく */
+    const NOTE_KEY = "sansu-drill-eigonote-v1", NOTE_MAX = 10;
+    const ALPH = (()=>{ let s = ""; for(let c=0x23;c<=0x7E;c++) if(c!==0x5C) s += String.fromCharCode(c); return s; })(), B = ALPH.length;
+    const q2 = v => { const n = Math.max(0, Math.min(B*B-1, Math.round(v*2))); return ALPH[Math.floor(n/B)] + ALPH[n%B]; };
+    const thin = u => { const o = [u[0]]; u.forEach((p,i)=>{ if(i && (J.dist(p, o[o.length-1]) > 2 || i===u.length-1)) o.push(p); }); return o; };
+    const enc = inks => inks.map(u=>thin(u).map(([x,y])=>q2(x)+q2(y)).join("")).join(" ");
+    const dec = s => s.split(" ").map(st=>{ const o = [], v = i => (ALPH.indexOf(st[i])*B + ALPH.indexOf(st[i+1]))/2; for(let i=0;i+3<st.length;i+=4) o.push([v(i), v(i+2)]); return o; });
+    const noteSVG = e => { const W = e.w || 109;
+      return `<svg viewBox="0 0 ${W} 109" aria-hidden="true">${[6,38,70,102].map((y,i)=>`<path class="kn-g ${["eg-l","eg-mid","eg-base","eg-l"][i]}" d="M2 ${y}H${W-2}"/>`).join("")}${dec(e.s).map(p=>
+        p.length===1 ? `<circle cx="${p[0][0].toFixed(1)}" cy="${p[0][1].toFixed(1)}" r="3"/>` : `<polyline points="${p.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ")}"/>`).join("")}</svg>`; };
+    let notes = {}; try{ notes = JSON.parse(localStorage.getItem(NOTE_KEY) || "{}") || {}; }catch(e){ notes = {}; }
+    function noteSave(){
+      try{ localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); return; }catch(e){}
+      Object.keys(notes).forEach(k=>{ const a = notes[k]; if(a.length > 4) notes[k] = [a[0], ...a.slice(-3)]; });
+      try{ localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); }catch(e){}
+    }
+    // たんご は かいた もの の ひだり の はし を 10 に そろえて のこす（おび の みぎ に かいても ひだり から）
+    function noteAdd(key, inks, g){
+      if(!inks.length) return;
+      let x0 = 1e9, x1 = -1e9; inks.forEach(u=>u.forEach(([x])=>{ x0 = Math.min(x0, x); x1 = Math.max(x1, x); }));
+      const word = key.length > 1, dx = word ? 10 - x0 : 0, W = word ? Math.max(60, Math.round(x1 - x0 + 20)) : 109;
+      const a = notes[key] || (notes[key] = []), d = new Date();
+      a.push({d:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`, t:Date.now(), g, w:W, s:enc(inks.map(u=>u.map(([x,y])=>[x+dx, y])))});
+      if(a.length > NOTE_MAX + 1) a.splice(1, a.length - NOTE_MAX - 1);
+      noteSave();
+    }
+    const md = d => { const [y, m, dd] = d.split("-").map(Number); return (y !== new Date().getFullYear() ? `${y}/` : "") + `${m}/${dd}`; };
+    const fig = (e, cap) => `<figure class="kn-f eg-f">${noteSVG(e)}<figcaption>${cap ? `<b>${cap}</b>` : ""}<span class="num">${md(e.d)}</span>${e.g ? `<span class="eg-fg g-${e.g}">${GR[e.g].short}</span>` : ""}</figcaption></figure>`;
+    const noteKeys = () => [...W_ORDER, ...W_WORDS.map(x=>x.w)].filter(k=>notes[k] && notes[k].length);
+    const noteEl = document.createElement("div");
+    noteEl.className = "kn"; noteEl.id = "egNote"; noteEl.hidden = true;
+    noteEl.innerHTML = `<div class="kn-card" role="dialog" aria-modal="true" aria-labelledby="egnTitle">
+        <div class="kn-head"><h2 id="egnTitle">えいご ノート</h2><button type="button" class="kn-x" id="egnClose">とじる</button></div>
+        <div class="kn-body" id="egnBody"></div>
+      </div>`;
+    document.body.appendChild(noteEl);
+    let noteSel = null;
+    const tileLabel = k => k.length > 1 ? `<span class="eg-emo">${wordOf(k).e}</span><b class="eg-let">${k}</b>` : `<b class="eg-let">${k}</b>`;
+    function noteRender(){
+      const body = $("egnBody"), has = noteKeys();
+      if(noteSel && notes[noteSel]){
+        const a = notes[noteSel], first = a[0], last = a[a.length-1], at = has.indexOf(noteSel), many = has.length > 1;
+        const pv = many ? has[(at - 1 + has.length) % has.length] : null, nx = many ? has[(at + 1) % has.length] : null;
+        const it = noteSel.length > 1 ? wordOf(noteSel) : null;
+        body.innerHTML = `<div class="eg-nav"><button type="button" class="kn-back" id="egnList">← いちらん</button>${many ? `<button type="button" class="kn-back eg-prev" id="egnPrev" aria-label="まえ">‹ まえ</button><button type="button" class="kn-back" id="egnNext" aria-label="つぎ">つぎ ›</button>` : ""}</div>
+          <h3 class="kn-k eg-let">${it ? `<span class="eg-emo">${it.e}</span> ` : ""}${esc(noteSel)}${it && it.k ? `<small class="eg-nk">${it.k}</small>` : ""}</h3>
+          ${a.length > 1 ? `<div class="kn-cmp eg-cmp">${fig(first, "はじめて")}<span class="kn-arr" aria-hidden="true">→</span>${fig(last, "いま")}</div>`
+            : `<div class="kn-cmp eg-cmp">${fig(first, "はじめて")}</div><p class="kn-sub">また かくと、くらべられるよ</p>`}
+          <h4 class="kn-h">ぜんぶ（${a.length}まい）</h4><div class="kn-list eg-list">${[...a].reverse().map(e=>fig(e)).join("")}</div>`;
+        $("egnList").addEventListener("click", ()=>{ noteSel = null; noteRender(); body.scrollTop = 0; });
+        if(many){
+          $("egnPrev").addEventListener("click", ()=>{ noteSel = pv; noteRender(); body.scrollTop = 0; });
+          $("egnNext").addEventListener("click", ()=>{ noteSel = nx; noteRender(); body.scrollTop = 0; });
+        }
+      }else{
+        noteSel = null;
+        const L = has.filter(k=>k.length===1), Wd = has.filter(k=>k.length>1);
+        const tiles = ks => `<div class="pk-grid">${ks.map(k=>`<button type="button" class="pk-t" data-k="${k}">${tileLabel(k)}<small>${notes[k].length}まい</small></button>`).join("")}</div>`;
+        body.innerHTML = has.length
+          ? `<p class="kn-sub">「みないで かく」で かいた もじ と、「みて かく」で かいた たんご が のこるよ。おすと、はじめて と いま を くらべられるよ</p>
+            ${L.length ? `<h4 class="kn-h">もじ</h4>${tiles(L)}` : ""}${Wd.length ? `<h4 class="kn-h">たんご</h4>${tiles(Wd)}` : ""}`
+          : `<p class="kn-sub">まだ ないよ。「もじを かく」の「みないで かく」と、「たんごを かく」の「みて かく」で かいた ものが ここに のこるよ</p>`;
+        body.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click", ()=>{ noteSel = b.dataset.k; noteRender(); body.scrollTop = 0; }));
+      }
+    }
+    function noteOpen(k){ noteSel = k || null; noteRender(); noteEl.hidden = false; $("egnBody").scrollTop = 0; $("egnClose").focus(); }
+    $("egnClose").addEventListener("click", ()=>{ noteEl.hidden = true; });
+    noteEl.addEventListener("click", e=>{ if(e.target === noteEl) noteEl.hidden = true; });
+    document.addEventListener("keydown", e=>{ if(e.key === "Escape" && !noteEl.hidden) noteEl.hidden = true; });
+    $("egNoteBtn").addEventListener("click", ()=>noteOpen());
+    function wipeNotes(){ notes = {}; try{ localStorage.removeItem(NOTE_KEY); }catch(e){} }
+
+    /* ---------- えいご ずかん ----------
+       52もじ と かく たんご を ならべて、さいきん 6かい で いちばん おおい けっか の いろ を つける（おなじ かず は わるい ほう。かんじ と おなじ）。
+       まだ かいて いない もの は うすく。ノート に ある もの は おすと ノート が ひらく */
+    function gradeOfR(r){
+      if(!r) return null;
+      const o = (r.match(/o/g)||[]).length, i = (r.match(/i/g)||[]).length, k = (r.match(/k/g)||[]).length;
+      return o >= i && o >= k ? "oshii" : i >= k ? "iine" : "kanpeki";
+    }
+    function renderZukan(sec, box, countEl){
+      const t = egStat(), wr = t.wr || {}, ww = t.ww || {};
+      const tile = (k, s) => { const g = gradeOfR((s||{}).r), has = notes[k] && notes[k].length;
+        return `<button type="button" class="eg-zt ${g ? "g-"+g : "yet"}" data-k="${esc(k)}"${has ? "" : " disabled"} title="${s && s.n ? `${s.n}かい かいた` : "まだ かいて いない"}">${tileLabel(k)}</button>`; };
+      const nL = W_ORDER.filter(k=>(wr[k]||{}).n).length, nW = W_WORDS.filter(x=>(ww[x.w]||{}).n).length;
+      countEl.textContent = nL + nW ? `${nL + nW}こ` : "";
+      sec.hidden = false;
+      box.innerHTML = `<p class="eg-zk-note">かいた もじ・たんごに いろが つくよ。<span class="eg-zk-lg"><i class="g-kanpeki"></i>かんぺき <i class="g-iine"></i>いいね <i class="g-oshii"></i>おしい</span>（さいきん いちばん おおい もの）</p>
+        <h4 class="eg-zk-h">もじ <span class="num">${nL} / 52</span></h4>
+        <div class="eg-zk eg-zk-l">${W_ORDER.map(k=>tile(k, wr[k])).join("")}</div>
+        <h4 class="eg-zk-h">たんご <span class="num">${nW} / ${W_WORDS.length}</span></h4>
+        <div class="eg-zk eg-zk-w">${W_WORDS.map(x=>tile(x.w, ww[x.w])).join("")}</div>
+        <button type="button" class="kj-nbtn2" id="egZkNote">えいご ノートを みる</button>`;
+      box.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click", ()=>noteOpen(b.dataset.k)));
+      $("egZkNote").addEventListener("click", ()=>noteOpen());
+    }
 
     /* ---------- おうちの方へ ---------- */
     function renderParent(box){
@@ -570,9 +686,10 @@
         <p>「アルファベット」「たんご」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
         <p>「もじを かく」は、アルファベット（大文字・小文字の52文字）を4本線の上で「なぞる→見て書く→見ないで書く」の3回書きます（1回5文字）。まだ書いていない文字を A a B b … の順に出し、そのあとは書いた回数が少ない文字・「おしい」が多い文字を先に出します。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として数えます。書き方が何通りかある文字（B・K・M など）は、どれで書いても正解です。</p>
         <p>「たんごを かく」は、絵のついた短い英単語（小文字・5文字まで。cat・dog・sun など${W_WORDS.length}語）を、英語のノートのように4本線に1語まるごと「なぞる→見て書く」で書きます（1回4語）。見て書く の1回を1問として数えます。つづりを覚えて書くのは1年生には難しいので、見ないで書く はありません。まだ書いていない単語を短い順に出し、そのあとは もじを かく と同じ順で出します。</p>
+        <p>書く練習では、子どもが画面の「えらぶ」で練習したい文字・単語を何こでも選べます（「おまかせ」で上の順に戻ります）。「もじを かく」の 見ないで書く と、「たんごを かく」の 見て書く で書いたものは、書いたままの形で「えいご ノート」（書く画面の「ノート」と「ずかん」）に残り、はじめての1まいと いまを並べて見られます（1つにつき、はじめての1まいと新しい${NOTE_MAX}まい）。「ずかん」の「えいご ずかん」では、52文字と単語ごとに、最近6回で いちばん多い結果（かんぺき・いいね・おしい）の色がつきます。</p>
         <p>選ぶ問題も書く練習も、「きょうの もくひょう」・シール・なかま・遊ぶ時間に、ほかのコースと同じように数えます。</p>
         <p>書いたことのある文字：<b class="num">${done.length}</b> / 52${done.length ? `（${done.join(" ")}）` : ""}<br>書いたことのある単語：<b class="num">${wdone.length}</b> / ${W_WORDS.length}${wdone.length ? `（${wdone.join(" ")}）` : ""}</p>`;
     }
-    return {start, stop, key, renderParent, speak, _test:{makeAlpha, makeWord, varsOf, gradeD, layoutWord, rankLetters, rankWords, W_WORDS, LETTERS}};
+    return {start, stop, key, renderParent, renderZukan, wipeNotes, speak, _test:{makeAlpha, makeWord, varsOf, gradeD, layoutWord, rankLetters, rankWords, W_WORDS, LETTERS}};
   };
 })();

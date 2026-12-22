@@ -5,7 +5,7 @@
 .kj-steps i.done{border-color:var(--ok);color:var(--ok)}
 .kj-steps i.now{background:var(--blue);border-color:var(--blue);color:#fff}
 .kj-card{display:flex;flex-direction:column;align-items:center;gap:8px}
-.kj-card .tags{align-self:stretch;justify-content:flex-start;padding-right:72px}   /* 右上の「ノート」と かさならない ように、ふだ は ひだり よせ */
+.kj-card .tags{align-self:stretch;justify-content:flex-start;padding-right:132px}   /* 右上の「えらぶ」「ノート」と かさならない ように、ふだ は ひだり よせ */
 .kj-ex{display:flex;align-items:flex-end;justify-content:center;flex-wrap:wrap;gap:4px;font-size:22px;font-weight:700;min-height:52px}
 .kj-tgt{display:inline-flex;flex-direction:column-reverse;align-items:center;line-height:1.1}
 .kj-y{color:var(--red);border-bottom:3px solid var(--red);padding:0 2px}
@@ -52,7 +52,8 @@
 }
 /* かんじ ノート */
 .kj-card{position:relative}
-.kj-nbtn{position:absolute;top:12px;right:12px;padding:5px 10px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.kj-btns{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+.kj-nbtn{padding:5px 10px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .kj-nbtn2{display:block;margin:4px auto 10px;padding:10px 18px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .kn{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
 .kn-card{background:var(--bg);border-radius:20px;width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;border:2px solid var(--line)}
@@ -85,3 +86,14 @@
 .kn-pg .num{font-weight:900;color:var(--muted);white-space:nowrap}
 /* 学習のようす：かんじ の「いいね」 */
 .pg-chips.mid span{background:color-mix(in srgb,var(--blue) 16%,transparent)}
+/* えらぶ（ItemPicker。かんじ・えいご） */
+.pk .kn-body{text-align:left}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.pk-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:6px 4px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;cursor:pointer}
+.pk-t b{font-size:22px;line-height:1.1}
+.pk-t[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,var(--surface))}
+.pk-t i{position:absolute;top:2px;right:4px;font-style:normal;font-size:11px;font-weight:900;color:var(--blue)}
+.pk-foot{display:flex;gap:8px;padding:10px 14px;border-top:2px solid var(--line);background:var(--surface)}
+.pk-foot button{flex:1;padding:10px 8px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:16px;font-weight:900;cursor:pointer}
+.pk-foot .pk-go{background:var(--blue);border-color:var(--blue);color:#fff}
+.pk-foot .pk-go:disabled{opacity:.45;cursor:default}
