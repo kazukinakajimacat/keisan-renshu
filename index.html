@@ -10,8 +10,11 @@
 <script src="clock/clock.js?v=202611032340"></script>
 <script src="drill/patterns.js?v=202611081340"></script>
 <script src="kanji/strokes.js?v=202611032340"></script>
-<script src="kanji/kanji.js?v=202611082230"></script>
+<script src="kanji/kanji.js?v=202612222300"></script>
 <link rel="stylesheet" href="kanji/kanji.css?v=202611082230">
+<script src="eigo/data.js?v=202612222300"></script>
+<script src="eigo/eigo.js?v=202612222300"></script>
+<link rel="stylesheet" href="eigo/eigo.css?v=202612222300">
 <meta name="apple-mobile-web-app-title" content="しゅぎょう">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -709,8 +712,8 @@ body.course .ck-ans{gap:6px}
 body.course .ck-go{padding-top:10px;padding-bottom:10px}
 body.course .ck-ctl .choice{padding:4px 0;font-size:24px}
 /* ホーム */
-.navbar{container-type:inline-size;display:grid;grid-template-columns:auto repeat(5,1fr);gap:5px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin:-6px 0}
-.navbar .nv{font-size:clamp(10px,3.6cqi,15px)!important;padding:8px 0;border-radius:12px;min-width:0;white-space:nowrap;letter-spacing:-.04em;overflow:hidden}
+.navbar{container-type:inline-size;display:grid;grid-template-columns:auto repeat(6,1fr);gap:4px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin:-6px 0}
+.navbar .nv{font-size:clamp(9px,3.1cqi,15px)!important;padding:8px 0;border-radius:12px;min-width:0;white-space:nowrap;letter-spacing:-.04em;overflow:hidden}
 .navbar .home-btn{padding:6px 8px;display:flex;align-items:center;justify-content:center;letter-spacing:0}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 6px!important;min-height:112px;color:var(--ink)!important}
@@ -966,6 +969,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     <button class="md nv" data-md="grid">ます</button>
     <button class="md nv" data-md="clock">とけい</button>
     <button class="md nv" data-md="kanji">かんじ</button>
+    <button class="md nv" data-md="eigo">えいご</button>
     <button class="md nv" data-md="zukan">ずかん</button>
   </div>
   <div class="nk-modal" id="mcModal" hidden><div class="nk-mcard mc-card" role="dialog" aria-modal="true" aria-labelledby="mcTitle">
@@ -1052,6 +1056,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     <div class="track ck-track" id="ckTrack" aria-hidden="true"></div>
   </div>
   <div id="kanjiTop" class="stack" hidden></div>
+  <div id="eigoTop" class="stack" hidden></div>
 
   <div class="buddies">
     <div class="pet" id="cat"></div>
@@ -1082,7 +1087,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       <button class="md tile" data-md="grid" id="md-grid"><span class="ti ti-grid"><i></i><i></i><i></i><i></i></span><b>ます けいさん</b></button>
       <button class="md tile" data-md="clock" id="md-clock"><span class="ti ti-clock" id="tileClock"></span><b>とけい</b></button>
       <button class="md tile" data-md="kanji" id="md-kanji"><span class="ti ti-kanji">字</span><b>かんじ</b></button>
-      <button class="md tile wide" data-md="zukan" id="md-zukan"><span class="ti ti-zukan">★</span><b>ずかん</b></button>
+      <button class="md tile" data-md="eigo" id="md-eigo"><span class="ti ti-eigo">ABC</span><b>えいご</b></button>
+      <button class="md tile" data-md="zukan" id="md-zukan"><span class="ti ti-zukan">★</span><b>ずかん</b></button>
     </div>
     <div class="sets" id="setRow" hidden>
       <button type="button" class="set-btn" id="setIdk"><b><i>わからなかった</i> <i>もんだい</i></b><span id="setIdkN"></span></button>
@@ -1147,6 +1153,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     </div>
   </div>
   <div id="kanjiMain" class="stack" hidden></div>
+  <div id="eigoMain" class="stack" hidden></div>
 
   <div id="zukanMain" class="stack" hidden>
     <div class="zk-head">
@@ -1234,6 +1241,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       <details class="hist" id="kjSet">
         <summary>かんじ（習った字）</summary>
         <div class="tl-box" id="kjBox"></div>
+      </details>
+      <details class="hist" id="egSet">
+        <summary>えいご</summary>
+        <div class="tl-box" id="egBox"></div>
       </details>
       <details class="hist" id="news" hidden>
         <summary>更新情報<em class="new" id="newsNew" hidden>New</em></summary>
@@ -1515,7 +1526,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   function saveStats(){ try{ lsSet(STATS, JSON.stringify(stats)); }catch(e){} }
   // つかいかた の あんない を みた がめん（"home"・"drill" など）。はじめて ひらいた たんまつ だけ {} から はじめる。
   // いままで の きろく（といた もんだい・あそんだ ひ）が ある たんまつ は ぜんぶ みた こと に する（おうちの方へ から もう一度 みられる）
-  const TOUR_KEY = "sansu-drill-tour-v1", TOUR_ALL = ["home","drill","grid","clock","kanji","kanji0","zukan"];   // kanji0：かんじ の じが まだ ない とき の あんない
+  const TOUR_KEY = "sansu-drill-tour-v1", TOUR_ALL = ["home","drill","grid","clock","kanji","kanji0","eigo","zukan"];   // kanji0：かんじ の じが まだ ない とき の あんない
   let tourDone = null;
   try{ tourDone = JSON.parse(localStorage.getItem(TOUR_KEY) || "null"); }catch(e){}
   if(!tourDone || typeof tourDone !== "object"){
@@ -2815,7 +2826,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const cal = calHTML(histSt, counts), sel = byDay[histSt.sel] || [];
     body.innerHTML = note + cal + `<div class="hc-title">${calDayLabel(histSt.sel)}の記録　${sel.length}件</div>` + sel.map(h=>`
       <div class="hist-item">
-        <div class="h num">${h.at}　${h.lv?`【${h.lv}】`:""}${h.kanji ? `${h.ok}/${h.total}回 いいね以上` : `${h.ok}/${h.total||20}問正解`}　<span style="font-weight:500;color:var(--muted)">${h.kanji ? `${h.chars}・1回 平均 ${h.avg}` : h.clock ? `とけい・平均 ${h.avg}` : h.total===25 ? `タイム ${h.avg}` : `たし算 ${h.add}・ひき算 ${h.sub}・平均 ${h.avg}`}</span></div>
+        <div class="h num">${h.at}　${h.lv?`【${h.lv}】`:""}${h.kanji || h.write ? `${h.ok}/${h.total}回 いいね以上` : `${h.ok}/${h.total||20}問正解`}　<span style="font-weight:500;color:var(--muted)">${h.kanji ? `${h.chars}・1回 平均 ${h.avg}` : h.eigo ? `${h.write ? h.chars+"・" : ""}平均 ${h.avg}` : h.clock ? `とけい・平均 ${h.avg}` : h.total===25 ? `タイム ${h.avg}` : `たし算 ${h.add}・ひき算 ${h.sub}・平均 ${h.avg}`}</span></div>
         <ul>${h.findings.map(x=>`<li>${x}</li>`).join("")}</ul>
       </div>`).join("") + `<button class="clear" id="clearBtn">記録と苦手データを消す</button>`;
     calBind(body, histSt, renderHistory);
@@ -4131,6 +4142,11 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       {who:"dog", pre:()=>KJ.preview(0), text:"かきおわると おてほんと くらべるよ\n「かんぺき」… おてほん みたい！\n「いいね」… じょうずに かけた！\n「おしい」… もう すこし！\nかんぺき・いいね は せいかい わん"},
       {who:"cat", el:"#kjNoteBtn", pre:()=>KJ.preview(0), text:"みないで かいた じは「ノート」に のこるにゃ。まえ と くらべて みてね", last:"はじめる"}
     ],
+    eigo: [
+      {who:"cat", el:"#eigoTop .eg-area", text:"ここで れんしゅうを えらぶにゃ。アルファベット・たんご・あいさつ・かく が あるよ"},
+      {who:"dog", el:"#egSay", text:"「きく」を おすと えいごが きこえるよ。なんかいでも きいて いいよ わん"},
+      {who:"cat", el:"#egCh", text:"こたえの ボタンを おすにゃ。10もん といたら おわり", last:"はじめる"}
+    ],
     zukan: [
       {who:"cat", el:"#zukanMain .zk-head", text:"はやく ただしく とけた けいさんに シールが つくよ。べつの ひにも できると しんか するにゃ"},
       {who:"dog", el:()=>$("nkDex").closest("section").querySelector("h3"), text:"そだてた なかまは この したに のるよ わん"},   // ばしょ が たかい ので みだし だけ
@@ -4142,7 +4158,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     return e && e.getClientRects().length && !e.closest("[hidden]") ? e : null; };
   // おしらせ・ポップアップ が でて いる あいだ は まつ
   const tourBusy = () => !$("nkModal").hidden || !$("mcModal").hidden || !$("overlay").hidden || !$("paModal").hidden || !$("pinPop").hidden
-    || !$("missPop").hidden || !$("ckPop").hidden || tlShowing || !!(stats.nk && stats.nk.queue && stats.nk.queue.length);
+    || !$("missPop").hidden || !$("ckPop").hidden || !$("egPop").hidden || tlShowing || !!(stats.nk && stats.nk.queue && stats.nk.queue.length);
   // かんじ は「じが まだ えらばれて いない」とき（kanji0）と ふつう（kanji）を べつに おぼえる。
   // じを えらぶ まえ に ひらいて も、えらんだ あと に ひらいた とき に ふつう の あんない が でる
   const tourKjEmpty = () => { const e = $("kjEmpty"); return !!(e && !e.hidden && e.getClientRects().length); };
@@ -5102,7 +5118,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
         <div class="tr-tiles"><div class="tr-tile"><small>期間全体</small><b>${totN ? Math.round(totOk/totN*100)+"%" : "-"}</b>${totN && pN ? pgDelta(totOk/totN*100, pOk/pN*100, {len, unit:"%", dunit:"ポイント", digits:1, tone:true}) : ""}</div>
           <div class="tr-tile"><small>正解した数</small><b>${totOk}問</b><i>${totN}問中</i></div></div>
         ${pgChart(B, acc, {id:"a", color:"#E08A00", line:true, max:100, unit:"%", label:"正答率（％）"})}${tip("a")}
-        <p>いろいろ もんだい・ます けいさん・とけい・かんじ の合計です（かんじ は「かんぺき」「いいね」を正解として数えます）。</p></div>
+        <p>いろいろ もんだい・ます けいさん・とけい・かんじ・えいご の合計です（かんじ と えいご の「かく」は「かんぺき」「いいね」を正解として数えます）。</p></div>
 
       <div class="pg-sec"><h5>すらすら解ける計算・苦手な計算</h5>
         <div class="tr-tiles"><div class="tr-tile"><small>すらすら になった</small><b>${g1.length}こ</b></div>
@@ -5206,7 +5222,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     }
   };
   const tuDay = () => { if(tu.d !== todayKey()){ tu.d = todayKey(); tu.s = 0; tu.ext = 0; tlWarned = {}; tuSave(); } };
-  const isCourse = m => m==="drill" || m==="grid" || m==="clock" || m==="kanji";
+  const isCourse = m => m==="drill" || m==="grid" || m==="clock" || m==="kanji" || m==="eigo";
   const tlLimit = () => (tlMin + tu.ext) * 60;
   const tlOver = () => tlMin > 0 && tu.s >= tlLimit();
   const tlResting = () => Date.now() < tu.brk;
@@ -5309,20 +5325,28 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   const KJ = window.KanjiCourse({
     stats: () => stats, saveStats, onAnswered, stickerStep, tlGate, say, setPets, mcOn, mcLine, pickCheer, logSession,
     pendingSticker: () => pendingSticker, showStickerBanner,
-    // おなじ rid（おなじ かい）の きろく が あれば うわがき（とちゅう の きろく → おわった きろく）。なければ あたらしく いれる
-    pushHistory(e){
-      const d = new Date(), ent = {d:dayKey(d), at:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`, ...e};
-      const i = e.rid ? history.findIndex(h=>h.rid===e.rid) : -1;
-      if(i >= 0) history[i] = ent; else history.unshift(ent);
-      history = history.slice(0,HIST_MAX); try{ lsSet(STORE, JSON.stringify(history)); }catch(err){}
-      renderHistory();
-    }
+    pushHistory(e){ histPut(e); }
+  });
+  // おなじ rid（おなじ かい）の きろく が あれば うわがき（とちゅう の きろく → おわった きろく）。なければ あたらしく いれる
+  function histPut(e){
+    const d = new Date(), ent = {d:dayKey(d), at:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`, ...e};
+    const i = e.rid ? history.findIndex(h=>h.rid===e.rid) : -1;
+    if(i >= 0) history[i] = ent; else history.unshift(ent);
+    history = history.slice(0,HIST_MAX); try{ lsSet(STORE, JSON.stringify(history)); }catch(err){}
+    renderHistory();
+  }
+
+  /* ---------- えいご（なかみ は eigo/eigo.js）。もくひょう・シール・なかま・あそぶ じかん・いったん おちつこう は ここと おなじ ものを つかう ---------- */
+  const EG = window.EigoCourse({
+    stats: () => stats, saveStats, onAnswered, stickerStep, tlGate, say, setPets, mcOn, mcLine, pickCheer, logSession, calmNote, calmGate,
+    pendingSticker: () => pendingSticker, showStickerBanner,
+    pushHistory(e){ histPut(e); }
   });
 
   let mode = "home";
   try{ const m=localStorage.getItem(MODE_KEY); /* さいしょは いつも ホームから */ }catch(e){}
   function renderHome(){
-    renderGoal(); renderStickerRow(); renderNk(); renderHistory(); tlRefresh(); renderPg(); renderSets(); KJ.renderParent($("kjBox"));
+    renderGoal(); renderStickerRow(); renderNk(); renderHistory(); tlRefresh(); renderPg(); renderSets(); KJ.renderParent($("kjBox")); EG.renderParent($("egBox"));
     if(!$("tileClock").firstChild) $("tileClock").innerHTML = clockSVG(3, 0, {size:52});
     setPets(null,null);
     const w = pick(["cat","dog"]), t = (stats.days[todayKey()]||{});
@@ -5337,7 +5361,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     if(m !== mode){ calmReset(); const mp = $("missPop"); mp.hidden = true; mp.innerHTML = ""; }
     mode=m; try{ lsSet(MODE_KEY,m); }catch(e){}
     document.querySelectorAll(".md").forEach(b=>b.setAttribute("aria-pressed", b.dataset.md===m?"true":"false"));
-    const g = m==="grid", z = m==="zukan", d = m==="drill", c = m==="clock", h = m==="home", kj = m==="kanji";
+    const g = m==="grid", z = m==="zukan", d = m==="drill", c = m==="clock", h = m==="home", kj = m==="kanji", eg = m==="eigo";
     $("homeMain").hidden = !h; $("navbar").hidden = h;
     document.body.classList.toggle("course", !h);   // もんだいの がめんは つめて スクロールを へらす
     window.scrollTo({top:0});
@@ -5347,14 +5371,17 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     $("zukanMain").hidden=!z;
     $("clockTop").hidden=!c; $("clockMain").hidden=!c;
     $("kanjiTop").hidden=!kj; $("kanjiMain").hidden=!kj;
+    $("eigoTop").hidden=!eg; $("eigoMain").hidden=!eg;
     if(!c){ clearTimeout(ckNextTimer); $("ckPop").hidden = true; }
     if(!kj) KJ.stop();
+    if(!eg) EG.stop();
     if(!g && G && G.timer){ clearInterval(G.timer); G.running=false; }
     if(!d) stopTimer();
     if(g) setGKind(gkind);
     else if(d){ nextProblem(); renderStickerRow(); }
     else if(c) ckStart();
     else if(kj) KJ.start();
+    else if(eg) EG.start();
     else if(h) renderHome();
     else renderZukan();
     tourKick(m);
@@ -5491,7 +5518,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     }
     if(k === "Enter"){
       if(t && t.tagName === "BUTTON") return;   // フォーカス して いる ボタンは ブラウザが おす
-      const b = kbBtn("nextBtn") || kbBtn("ckPopNext")
+      const b = kbBtn("nextBtn") || kbBtn("ckPopNext") || kbBtn("egPopNext")
+        || (mode === "eigo" ? kbBtn("egAgain") : null)
         || (mode === "grid" ? (kbBtn("gstart") || kbBtn("gagain")) : null)
         || (mode === "clock" ? (kbBtn("ckGo") || kbBtn("ckAgain")) : null);
       if(b){ e.preventDefault(); b.click(); }
@@ -5499,6 +5527,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     }
     const d = /^[0-9]$/.test(k) ? +k : null;
     if(d !== null && e.repeat) return;   // おしっぱなし では こたえない
+    if(mode === "eigo"){ if(d !== null && EG.key(d)) e.preventDefault(); return; }
     // いろいろ もんだい
     if(mode === "drill" && current && !kbOn($("nextBtn"))){
       const p = current;

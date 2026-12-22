@@ -166,6 +166,9 @@
   }
   const gradeOf = d => Object.keys(GRADES).find(g=>d <= GRADES[g].max);
 
+  // えいご（eigo/eigo.js）の かく れんしゅう でも おなじ はんてい を つかう
+  window.WriteJudge = {N, refOf, resample, score, decide, tidy, dist, plen, GRADES};
+
   window.KanjiCourse = function(api){
     const $ = id => document.getElementById(id);
     let on = []; try{ on = (JSON.parse(localStorage.getItem(ON_KEY) || "[]") || []).filter(k=>ALL.includes(k)); }catch(e){ on = []; }
