@@ -1,5 +1,6 @@
-/* ---------- えいご（アルファベット・たんご・もじを かく・たんごを かく） ----------
-   ・えらぶ もんだい（アルファベット・たんご）：1かい 10もん。こたえの ボタンを おす。
+/* ---------- えいご（たんご・もじを かく・たんごを かく） ----------
+   ・えらぶ もんだい（たんご）：1かい 10もん。こたえの ボタンを おす。
+     （アルファベット の おおもじ・こもじ あて は 2026-12-23 に やめた。もじ は「もじを かく」で おぼえる）
    ・もじを かく：アルファベット（おおもじ・こもじ 52もじ）を 4ほん せん の うえで「なぞる → みて かく → みないで かく」。1かい 5もじ。
      かんじ と おなじ く、なぞる は れんしゅう で かぞえず、みて かく・みないで かく を 1かい 1もん と かぞえる（1もじ で 2もん）。
    ・たんごを かく：えもじ の ついた みじかい たんご（こもじ）を、えいご の ノート の ように 4ほん せん の おび に まるごと「なぞる → みて かく」。
@@ -12,7 +13,6 @@
 (function(){
   const WORDS = window.EIGO_WORDS || [], NAMES = window.EIGO_NAMES || {}, LETTERS = window.EIGO_LETTERS || {};
   const AREAS = {
-    alpha: {label:"アルファベット", short:"ABC"},
     word:  {label:"たんご",         short:"🍎"},
     write: {label:"もじを かく",     short:"✏️"},
     wwrite:{label:"たんごを かく",   short:"📝"}
@@ -23,8 +23,6 @@
   const W_ORDER = UPPER.split("").flatMap(c=>[c, c.toLowerCase()]);   // まだ かいて いない もじ は A a B b … の じゅん
   // かく たんご：こもじ だけ で 5もじ まで。みじかい じゅん（おなじ ながさ は データ の じゅん）
   const W_WORDS = WORDS.filter(x=>/^[a-z]{2,5}$/.test(x.w)).map((x,i)=>({x,i})).sort((a,b)=>a.x.w.length-b.x.w.length || a.i-b.i).map(o=>Object.assign({}, o.x, {k:(window.EIGO_KANA||{})[o.x.w] || ""}));
-  // にて いる もじ（まちがい の せんたくし に まぜる）
-  const LIKE = ["bdpq","mnuh","ijl","aoec","ft","vwy","gq","EF","MNW","OQCGD","PRB","UV","IJLT","KX"];
   const pick = a => a[Math.floor(Math.random()*a.length)];
   const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; };
   const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -49,39 +47,10 @@
       speechSynthesis.speak(u);
     }catch(e){}
   }
-  const letterSay = c => (NAMES[c.toUpperCase()] || [c])[0];
   const letterYomi = c => (NAMES[c.toUpperCase()] || ["",""])[1];
   const wordFor = c => WORDS.find(x=>/^[a-z]/.test(x.w) && x.w[0] === c.toLowerCase() && !/^\d/.test(x.e));
 
   /* ---------- えらぶ もんだい を つくる ---------- */
-  // にて いる もじ を おおめ に まぜた まちがい の せんたくし
-  function likeOf(c){ const g = LIKE.find(s=>s.includes(c)); return g ? g.split("").filter(x=>x!==c) : []; }
-  function letterChoices(ans, set, n){
-    const like = shuffle(likeOf(ans)).slice(0, 2);
-    const rest = shuffle(set.split("").filter(x=>x!==ans && !like.includes(x)));
-    return shuffle([ans, ...like, ...rest].slice(0, n));
-  }
-  const LETTER_KINDS = ["up2low","low2up","listen","next"];
-  function makeAlpha(kind, c){
-    const up = c.toUpperCase(), lo = c.toLowerCase();
-    if(kind==="up2low") return {kind, key:"l:"+up, tag:"おおもじ と こもじ", q:`<span class="eg-big eg-let">${up}</span>`, ask:"この もじの こもじは どれ？",
-      sayText:letterSay(up), choices:letterChoices(lo, LOWER, 4).map(x=>({v:x, label:x, cls:"eg-let"})), ans:lo,
-      explain:`<span class="eg-pair"><b>${up}</b><b>${lo}</b></span><span class="eg-yomi">「${letterYomi(up)}」</span>`, item:up};
-    if(kind==="low2up") return {kind, key:"l:"+up, tag:"おおもじ と こもじ", q:`<span class="eg-big eg-let">${lo}</span>`, ask:"この もじの おおもじは どれ？",
-      sayText:letterSay(up), choices:letterChoices(up, UPPER, 4).map(x=>({v:x, label:x, cls:"eg-let"})), ans:up,
-      explain:`<span class="eg-pair"><b>${up}</b><b>${lo}</b></span><span class="eg-yomi">「${letterYomi(up)}」</span>`, item:up};
-    if(kind==="listen"){
-      const big = Math.random() < 0.5, a = big ? up : lo;
-      return {kind, key:"l:"+up, tag:"きいて えらぼう", q:`<span class="eg-ear" aria-hidden="true">👂</span>`, ask:"きこえた もじは どれ？", auto:true,
-        sayText:letterSay(up), choices:letterChoices(a, big ? UPPER : LOWER, 4).map(x=>({v:x, label:x, cls:"eg-let"})), ans:a,
-        explain:`<span class="eg-pair"><b>${up}</b><b>${lo}</b></span><span class="eg-yomi">「${letterYomi(up)}」</span>`, item:up};
-    }
-    // つぎの もじ（A B C → D）
-    const big = Math.random() < 0.5, S = big ? UPPER : LOWER, i = Math.max(3, S.indexOf(big ? up : lo)), seq = S.slice(i-3, i), a = S[i];
-    return {kind, key:"n:"+a.toUpperCase(), tag:"つぎの もじ", q:`<span class="eg-seq eg-let">${seq.split("").join(" ")} <b class="blank">?</b></span>`, ask:"つぎに くる もじは どれ？",
-      sayText:letterSay(a), choices:letterChoices(a, S, 4).map(x=>({v:x, label:x, cls:"eg-let"})), ans:a,
-      explain:`<span class="eg-seq eg-let">${seq.split("").join(" ")} <b>${a}</b></span>`, item:a.toUpperCase()};
-  }
   const WORD_KINDS = ["pic2word","listen2pic","word2pic"];
   function wordOthers(it, n){
     const same = shuffle(WORDS.filter(x=>x.c===it.c && x.w!==it.w && x.j!==it.j));
@@ -100,7 +69,7 @@
   window.EigoCourse = function(api){
     const $ = id => document.getElementById(id);
     const J = window.WriteJudge;
-    let area = "alpha"; try{ const v = localStorage.getItem(AREA_KEY); if(AREAS[v]) area = v; }catch(e){}
+    let area = "word"; try{ const v = localStorage.getItem(AREA_KEY); if(AREAS[v]) area = v; }catch(e){}
     const egStat = () => { const s = api.stats(); return s.eg || (s.eg = {it:{}, wr:{}}); };
     const itStat = k => { const t = egStat(); t.it = t.it || {}; return t.it[k] || (t.it[k] = {n:0, miss:0}); };
     const wrStat = k => { const t = egStat(); t.wr = t.wr || {}; return t.wr[k] || (t.wr[k] = {n:0, miss:0}); };
@@ -151,7 +120,7 @@
       area = b.dataset.eg; try{ localStorage.setItem(AREA_KEY, area); }catch(e){}
       picks = null; start();
       const w = pick(["cat","dog"]);
-      api.say(w, {alpha:"アルファベットの もじを おぼえよう", word:"えを みて えいごの ことばを おぼえよう",
+      api.say(w, {word:"えを みて えいごの ことばを おぼえよう",
         write:"アルファベットを かいて みよう", wwrite:"えいごの ことばを かいて みよう"}[area] + (w==="cat" ? "にゃ" : " わん"));
     }));
 
@@ -165,14 +134,8 @@
     }
     function makeQ(){
       for(let t=0;t<30;t++){
-        let q;
-        if(area==="alpha"){
-          const kinds = LETTER_KINDS.filter(k=>canSpeak || k!=="listen");
-          q = makeAlpha(pick(kinds), wpick(UPPER.split(""), c=>"l:"+c));
-        }else{
-          const kinds = WORD_KINDS.filter(k=>canSpeak || k!=="listen2pic");
-          q = makeWord(pick(kinds), wpick(WORDS, x=>"w:"+x.w));
-        }
+        const kinds = WORD_KINDS.filter(k=>canSpeak || k!=="listen2pic");
+        const q = makeWord(pick(kinds), wpick(WORDS, x=>"w:"+x.w));
         if(!recent.includes(q.key) || t > 20){ recent.push(q.key); if(recent.length > 6) recent.shift(); return q; }
       }
     }
@@ -257,8 +220,7 @@
       if(round.length >= ROUND){ finishQ(); return; }
       nextQ(); if(api.pendingSticker()) api.showStickerBanner();
     }
-    const KIND_NAME = {up2low:"大文字→小文字", low2up:"小文字→大文字", listen:"聞いて文字を選ぶ", next:"次の文字",
-      pic2word:"絵→英語", listen2pic:"聞いて絵を選ぶ", word2pic:"英語を読んで絵を選ぶ"};
+    const KIND_NAME = {pic2word:"絵→英語", listen2pic:"聞いて絵を選ぶ", word2pic:"英語を読んで絵を選ぶ"};
     const itemText = r => r.item;
     function finishQ(){
       const okN = round.filter(r=>r.ok).length;
@@ -698,13 +660,13 @@
       if(!box) return;
       const wr = egStat().wr || {}, done = W_ORDER.filter(k=>(wr[k]||{}).n), wdone = W_WORDS.filter(x=>((egStat().ww||{})[x.w]||{}).n).map(x=>x.w);
       box.innerHTML = `<h4>えいご</h4>
-        <p>「アルファベット」「たんご」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
+        <p>「たんご」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
         <p>「もじを かく」は、アルファベット（大文字・小文字の52文字）を4本線の上で「なぞる→見て書く→見ないで書く」の3回書きます（1回5文字）。まだ書いていない文字を A a B b … の順に出し、そのあとは書いた回数が少ない文字・「おしい」が多い文字を先に出します。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として数えます。書き方が何通りかある文字（B・K・M など）は、どれで書いても正解です。</p>
         <p>「たんごを かく」は、絵のついた短い英単語（小文字・5文字まで。cat・dog・sun など${W_WORDS.length}語）を、英語のノートのように4本線に1語まるごと「なぞる→見て書く」で書きます（1回4語）。見て書く の1回を1問として数えます。つづりを覚えて書くのは1年生には難しいので、見ないで書く はありません。まだ書いていない単語を短い順に出し、そのあとは もじを かく と同じ順で出します。</p>
         <p>書く練習を始めるときに、子どもが「おまかせ」（上の順で出します）か「えらぶ」（練習したい文字・単語を何こでも選ぶ）を選びます。「もじを かく」の 見ないで書く と、「たんごを かく」の 見て書く で書いたものは、書いたままの形で「えいご ノート」（書く画面の「ノート」と「ずかん」）に残り、はじめての1まいと いまを並べて見られます（1つにつき、はじめての1まいと新しい${NOTE_MAX}まい）。「ずかん」の「えいご ずかん」では、52文字と単語ごとに、最近6回で いちばん多い結果（かんぺき・いいね・おしい）の色がつきます。</p>
         <p>選ぶ問題も書く練習も、「きょうの もくひょう」・シール・なかま・遊ぶ時間に、ほかのコースと同じように数えます。</p>
         <p>書いたことのある文字：<b class="num">${done.length}</b> / 52${done.length ? `（${done.join(" ")}）` : ""}<br>書いたことのある単語：<b class="num">${wdone.length}</b> / ${W_WORDS.length}${wdone.length ? `（${wdone.join(" ")}）` : ""}</p>`;
     }
-    return {start, stop, key, renderParent, renderZukan, wipeNotes, speak, _test:{makeAlpha, makeWord, varsOf, gradeD, layoutWord, rankLetters, rankWords, W_WORDS, LETTERS}};
+    return {start, stop, key, renderParent, renderZukan, wipeNotes, speak, _test:{makeWord, varsOf, gradeD, layoutWord, rankLetters, rankWords, W_WORDS, LETTERS}};
   };
 })();

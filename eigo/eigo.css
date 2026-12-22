@@ -2,7 +2,7 @@
 .ti-eigo{background:color-mix(in srgb,#7453D6 14%,transparent);color:#7453D6;font-size:22px;letter-spacing:.02em;font-family:"Arial Rounded MT Bold","Helvetica Rounded",Arial,sans-serif}
 .eg-let,.eg-w,.choice.eg-let,.choice.eg-word{font-family:"Andika","Century Gothic","Avenir Next","Arial Rounded MT Bold",Arial,sans-serif;letter-spacing:.02em}
 .eg-emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
-.levels.eg-area{grid-template-columns:repeat(4,1fr)!important}
+.levels.eg-area{grid-template-columns:repeat(3,1fr)!important}
 .eg-area .lv{display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2}
 .eg-area .eg-as{font-size:15px}
 .eg-area .lv[aria-pressed="true"]{background:#7453D6}
@@ -13,8 +13,6 @@
 .eg-big3{font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1.2;text-align:center}
 .eg-mid{font-size:clamp(56px,16vw,80px);line-height:1}
 .eg-ear{font-size:clamp(56px,16vw,80px);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
-.eg-seq{font-size:clamp(40px,12vw,60px);font-weight:900;letter-spacing:.08em;white-space:nowrap}
-.eg-seq .blank{color:var(--blue)}
 .eg-ask{font-size:19px;font-weight:700;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .eg-say{font:inherit;font-size:16px;font-weight:900;color:var(--ink);background:var(--btn);border:2px solid var(--line);border-radius:999px;padding:6px 18px;cursor:pointer;box-shadow:0 3px 0 var(--btn-shadow)}
 .eg-say:active{transform:translateY(2px);box-shadow:0 1px 0 var(--btn-shadow)}
@@ -23,9 +21,6 @@
 .choice.eg-let{font-size:clamp(36px,11vw,52px);padding:8px 0}
 .choice.eg-word{font-size:clamp(24px,7vw,32px);padding:12px 0}
 .choice.eg-emo{font-size:clamp(40px,12vw,56px);padding:6px 0}
-.eg-pair{display:flex;gap:18px;justify-content:center}
-.eg-pair b{font-size:56px;font-weight:900;line-height:1.1;font-family:"Andika","Century Gothic","Avenir Next",Arial,sans-serif}
-.eg-yomi{font-size:20px;font-weight:700;color:var(--muted)}
 .eg-wex{display:flex;flex-direction:column;align-items:center;gap:2px}
 .eg-wex .eg-emo{font-size:52px;line-height:1.1}
 .eg-wex .eg-w{font-size:30px;font-weight:900}
