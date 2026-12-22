@@ -1,24 +1,28 @@
-/* ---------- えいご（アルファベット・たんご・あいさつ・かく） ----------
-   ・えらぶ もんだい（アルファベット・たんご・あいさつ）：1かい 10もん。こたえの ボタンを おす。
-   ・かく：アルファベット（おおもじ・こもじ 52もじ）を 4ほん せん の うえで「なぞる → みて かく → みないで かく」。
+/* ---------- えいご（アルファベット・たんご・もじを かく・たんごを かく） ----------
+   ・えらぶ もんだい（アルファベット・たんご）：1かい 10もん。こたえの ボタンを おす。
+   ・もじを かく：アルファベット（おおもじ・こもじ 52もじ）を 4ほん せん の うえで「なぞる → みて かく → みないで かく」。1かい 5もじ。
      かんじ と おなじ く、なぞる は れんしゅう で かぞえず、みて かく・みないで かく を 1かい 1もん と かぞえる（1もじ で 2もん）。
+   ・たんごを かく：えもじ の ついた みじかい たんご（こもじ）を、1もじ ずつ「なぞる → みて かく」。1かい 3たんご。
+     みて かく の 1もじ を 1もん と かぞえる（cat なら 3もん）。つづり を おぼえて かく のは 1ねんせい には むずかしい ので、みないで かく は ない。
      はんてい は かんじ と おなじ もの（window.WriteJudge）。かきかた が なんとおり か ある もじ は どれ でも よい。
    ・こえ は ださない（ひょうじ した とき に よみあげない・「きく」ボタン も ない）。
      「きいて えらぶ」もんだい と よみあげ（speechSynthesis）は、リスニング を つくる とき の ために のこして あり、LISTEN を true に すると でる。
    ・きょうの もくひょう・シール・なかま・あそぶ じかん・いったん おちつこう は けいさん と おなじ ものを つかう。
    ・こどもに みせる ぶん は ひらがな だけ（えいご の ことば は べつ）。データ は eigo/data.js */
 (function(){
-  const WORDS = window.EIGO_WORDS || [], PHRASES = window.EIGO_PHRASES || [], NAMES = window.EIGO_NAMES || {}, LETTERS = window.EIGO_LETTERS || {};
+  const WORDS = window.EIGO_WORDS || [], NAMES = window.EIGO_NAMES || {}, LETTERS = window.EIGO_LETTERS || {};
   const AREAS = {
     alpha: {label:"アルファベット", short:"ABC"},
     word:  {label:"たんご",         short:"🍎"},
-    phrase:{label:"あいさつ",       short:"👋"},
-    write: {label:"かく",           short:"✏️"}
+    write: {label:"もじを かく",     short:"✏️"},
+    wwrite:{label:"たんごを かく",   short:"📝"}
   };
   const AREA_KEY = "sansu-drill-eigo-v1";
-  const ROUND = 10, W_ROUND = 5;
+  const ROUND = 10, W_ROUND = 5, WW_ROUND = 3;
   const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", LOWER = UPPER.toLowerCase();
   const W_ORDER = UPPER.split("").flatMap(c=>[c, c.toLowerCase()]);   // まだ かいて いない もじ は A a B b … の じゅん
+  // かく たんご：こもじ だけ で 5もじ まで。みじかい じゅん（おなじ ながさ は データ の じゅん）
+  const W_WORDS = WORDS.filter(x=>/^[a-z]{2,5}$/.test(x.w)).map((x,i)=>({x,i})).sort((a,b)=>a.x.w.length-b.x.w.length || a.i-b.i).map(o=>o.x);
   // にて いる もじ（まちがい の せんたくし に まぜる）
   const LIKE = ["bdpq","mnuh","ijl","aoec","ft","vwy","gq","EF","MNW","OQCGD","PRB","UV","IJLT","KX"];
   const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -93,16 +97,6 @@
     return {kind, key:"w:"+it.w, tag:"よんで えらぼう", q:`<span class="eg-w eg-big2">${esc(it.w)}</span>`, ask:"どれの こと かな？",
       sayText:it.w, choices:shuffle([it, ...wordOthers(it, 3)]).map(x=>({v:x.w, label:x.e, cls:"emoji eg-emo"})), ans:it.w, explain:ex, item:it.w};
   }
-  const PHRASE_KINDS = ["scene","meaning"];
-  function phraseOthers(p, n, by){ return shuffle(PHRASES.filter(x=>x.id!==p.id && !(p.ng||[]).includes(x.id) && x[by]!==p[by])).slice(0, n); }
-  function makePhrase(kind, p){
-    const ex = `<span class="eg-wex"><span class="eg-emo">${p.se}</span><b class="eg-w">${esc(p.w)}</b><small>${p.j}</small></span>`;
-    if(kind==="scene" && p.s) return {kind, key:"p:"+p.id, tag:"こんな ときは？", q:`<span class="eg-emo eg-mid">${p.se}</span>`, ask:p.s,
-      sayText:p.w, choices:shuffle([p, ...phraseOthers(p, 2, "w")]).map(x=>({v:x.id, label:x.w, cls:"eg-phrase"})), ans:p.id, explain:ex, item:p.id};
-    return {kind:"meaning", key:"p:"+p.id, tag:"どういう いみ？", q:`<span class="eg-w eg-big3">${esc(p.w)}</span>`, ask:"どういう いみ かな？",
-      sayText:p.w, choices:shuffle([p, ...phraseOthers(p, 2, "j")]).map(x=>({v:x.id, label:x.j, cls:"eg-mean"})), ans:p.id, explain:ex, item:p.id};
-  }
-
   window.EigoCourse = function(api){
     const $ = id => document.getElementById(id);
     const J = window.WriteJudge;
@@ -147,6 +141,7 @@
         <button class="next" id="egAgain">もういちど</button>
       </div>`;
 
+    const isW = () => area==="write" || area==="wwrite", isWW = () => area==="wwrite";
     let active = false, round = [], cur = null, shownAt = 0, nextTimer = null, recent = [], rid = "", logged = false;
     function markArea(){ top.querySelectorAll("[data-eg]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.eg===area ? "true" : "false")); }
     top.querySelectorAll("[data-eg]").forEach(b=>b.addEventListener("click", ()=>{
@@ -155,7 +150,7 @@
       start();
       const w = pick(["cat","dog"]);
       api.say(w, {alpha:"アルファベットの もじを おぼえよう", word:"えを みたり きいたり して えいごの ことばを おぼえよう",
-        phrase:"えいごの あいさつを おぼえよう", write:"アルファベットを かいて みよう"}[area] + (w==="cat" ? "にゃ" : " わん"));
+        write:"アルファベットを かいて みよう", wwrite:"えいごの ことばを かいて みよう"}[area] + (w==="cat" ? "にゃ" : " わん"));
     }));
 
     /* ---------- えらぶ もんだい ---------- */
@@ -172,32 +167,30 @@
         if(area==="alpha"){
           const kinds = LETTER_KINDS.filter(k=>canSpeak || k!=="listen");
           q = makeAlpha(pick(kinds), wpick(UPPER.split(""), c=>"l:"+c));
-        }else if(area==="word"){
+        }else{
           const kinds = WORD_KINDS.filter(k=>canSpeak || k!=="listen2pic");
           q = makeWord(pick(kinds), wpick(WORDS, x=>"w:"+x.w));
-        }else{
-          const p = wpick(PHRASES, x=>"p:"+x.id);
-          q = makePhrase(pick(PHRASE_KINDS), p);
         }
         if(!recent.includes(q.key) || t > 20){ recent.push(q.key); if(recent.length > 6) recent.shift(); return q; }
       }
     }
     function track(){
-      const t = $("egTrack"), n = area==="write" ? W_ROUND : ROUND;
+      const t = $("egTrack"), n = isW() ? (wlist.length || W_ROUND) : ROUND;
       t.style.gridTemplateColumns = `repeat(${n},1fr)`; t.innerHTML = "";
       for(let i=0;i<n;i++){ const d = document.createElement("i");
-        if(area==="write"){ if(i<wi) d.className = wres[i] && wres[i].every(x=>x.st===0 || x.ok) ? "ok" : "ng"; else if(i===wi) d.className = "now"; }
+        if(isW()){ if(i<wi) d.className = wres[i] && wres[i].every(x=>x.st===0 || x.ok) ? "ok" : "ng"; else if(i===wi) d.className = "now"; }
         else { if(i<round.length) d.className = round[i].ok ? "ok" : "ng"; else if(i===round.length) d.className = "now"; }
         t.appendChild(d); }
-      $("egNo").textContent = area==="write" ? Math.min(wi+1, W_ROUND) : Math.min(round.length+1, ROUND);
+      $("egNo").textContent = isW() ? Math.min(wi+1, n) : Math.min(round.length+1, ROUND);
       $("egOk").textContent = round.filter(r=>r.ok).length;
     }
     function showView(v){   // "q"（えらぶ）・"w"（かく）・"r"（けっか）
       $("egCard").hidden = v!=="q"; $("egCh").hidden = v!=="q"; $("egFb").hidden = v!=="q";
       $("egWCard").hidden = v!=="w"; $("egResult").hidden = v!=="r";
-      const wr = area==="write";
+      const wr = isW();
       $("egSteps").hidden = !wr; $("egChips").hidden = wr;
-      $("egTot").textContent = wr ? W_ROUND : ROUND; $("egUnit").textContent = wr ? "もじ" : "もんめ";
+      $("egSteps").children[2].hidden = isWW();   // たんご は「みないで かく」なし
+      $("egTot").textContent = wr ? (isWW() ? WW_ROUND : W_ROUND) : ROUND; $("egUnit").textContent = !wr ? "もんめ" : isWW() ? "たんご" : "もじ";
     }
     function nextQ(){
       if(api.tlGate()) return;
@@ -261,8 +254,8 @@
       nextQ(); if(api.pendingSticker()) api.showStickerBanner();
     }
     const KIND_NAME = {up2low:"大文字→小文字", low2up:"小文字→大文字", listen:"聞いて文字を選ぶ", next:"次の文字",
-      pic2word:"絵→英語", listen2pic:"聞いて絵を選ぶ", word2pic:"英語を読んで絵を選ぶ", scene:"場面に合うあいさつ", meaning:"あいさつの意味"};
-    const itemText = r => area==="phrase" ? (PHRASES.find(p=>p.id===r.item)||{}).w || r.item : r.item;
+      pic2word:"絵→英語", listen2pic:"聞いて絵を選ぶ", word2pic:"英語を読んで絵を選ぶ"};
+    const itemText = r => r.item;
     function finishQ(){
       const okN = round.filter(r=>r.ok).length;
       showView("r");
@@ -292,18 +285,22 @@
     const varsOf = k => cache[k] || (cache[k] = (LETTERS[k]||[]).map(v=>v.map(J.refOf)));
     // もじ の おおきさ（はんてい の めやす を こもじ では すこし きびしく する）
     const sizeOf = refs => { let x0=1e9, x1=-1e9, y0=1e9, y1=-1e9; refs.forEach(r=>r.pts.forEach(([x,y])=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); })); return Math.max(x1-x0, y1-y0); };
-    const GR = J.GRADES;
+    const GR = J.GRADES, GR_ORDER = ["kanpeki","iine","oshii"];
     function gradeOf(d, refs){ const f = Math.max(0.7, Math.min(1, sizeOf(refs)/64)); return d <= 3.5*f ? "kanpeki" : d <= 6.5*f ? "iine" : "oshii"; }
-    function rankLetters(){
-      const wr = egStat().wr || {};
+    // ① まだ かいて いない（ORDER の じゅん）→ ② かいた かず が すくない → ③ おしい が おおい → ④ いいね が おおい → ⑤ かんぺき が おおい（かんじ と おなじ）
+    function rank(ORDER, wr){
       const key = k => { const s = wr[k] || {n:0}, r = s.r || "";
-        if(!s.n) return [0, W_ORDER.indexOf(k)];
+        if(!s.n) return [0, ORDER.indexOf(k)];
         if(s.n < FEW) return [1, s.n];
         const o = (r.match(/o/g)||[]).length, i = (r.match(/i/g)||[]).length, kp = (r.match(/k/g)||[]).length;
         if(o >= i && o >= kp) return [2, -o]; if(i >= kp) return [3, -i]; return [4, kp]; };
-      return W_ORDER.map(k=>({k, key:key(k), rnd:Math.random()})).sort((a,b)=>a.key[0]-b.key[0] || a.key[1]-b.key[1] || a.rnd-b.rnd).map(x=>x.k);
+      return ORDER.map(k=>({k, key:key(k), rnd:Math.random()})).sort((a,b)=>a.key[0]-b.key[0] || a.key[1]-b.key[1] || a.rnd-b.rnd).map(x=>x.k);
     }
-    let wlist = [], wi = 0, st = 0, wres = [], w = null, ink = null, pid = null, anim = null, wTimer = null, size = 260;
+    const rankLetters = () => rank(W_ORDER, egStat().wr || {});
+    const rankWords = () => { const t = egStat(); return rank(W_WORDS.map(x=>x.w), t.ww || (t.ww = {})); };
+    const wordOf = w => W_WORDS.find(x=>x.w===w) || {e:"", w, j:""};
+    // li：たんご の なんもじめ を かいて いるか（もじ の とき は 0）
+    let wlist = [], wi = 0, st = 0, li = 0, wres = [], w = null, ink = null, pid = null, anim = null, wTimer = null, size = 260;
     const cv = $("egC"), cx = cv.getContext("2d"), mv = $("egModelC"), mx = mv.getContext("2d");
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#000";
     function fit(){
@@ -413,6 +410,10 @@
       api.say(pick(["cat","dog"]), kind==="order" ? "かく じゅんばんに きを つけてね" : "ゆっくりで だいじょうぶ");
     }
     function wEx(k){
+      if(isWW()){
+        const it = wordOf(wlist[wi]);
+        return `<span class="eg-emo">${it.e}</span><span class="eg-ww eg-let">${it.w.split("").map((c,i)=>`<b class="${i<li ? "done" : i===li ? "now" : ""}">${c}</b>`).join("")}</span><span class="eg-wq">${it.j}</span>`;
+      }
       const up = k===k.toUpperCase(), wd = wordFor(k), nm = letterYomi(k);
       const kindT = up ? "おおもじ" : "こもじ";
       if(st===2) return `<span class="eg-wq">「${nm}」の ${kindT}</span>${wd ? `<span class="eg-emo">${wd.e}</span>` : ""}`;
@@ -421,7 +422,7 @@
     function wSteps(){ $("egSteps").querySelectorAll("i").forEach((el,i)=>{ el.className = i<st ? "done" : i===st ? "now" : ""; }); track(); }
     function startWrite(){
       if(api.tlGate()) return;
-      const k = wlist[wi];
+      const k = isWW() ? wlist[wi][li] : wlist[wi];
       w = {k, vars:varsOf(k), alive:null, si:0, miss:0, wrong:0, off:[0,0], inks:[], hint:null, t0:performance.now(), log:[], fin:false};
       w.alive = w.vars.map((_,i)=>i);
       showView("w");
@@ -429,6 +430,7 @@
       $("egWEx").innerHTML = wEx(k);
       $("egModel").hidden = st !== 1;
       wfb(""); wSteps(); fit();
+      if(li > 0) return;   // たんご の 2もじめ から は ことば を かえない
       api.setPets(null, null);
       const who = pick(["cat","dog"]);
       api.say(who, api.mcOn() ? (api.mcLine("questionStart") || STAGES[st].tag)
@@ -439,9 +441,14 @@
     function finishWrite(){
       w.fin = true; draw();
       const refs = refsNow(), g = gradeOf(J.tidy(w.inks, refs), refs), ok = g !== "oshii", ms = performance.now() - w.t0;
-      wres[wi].push({st, g, ok, miss:w.miss, log:w.log, ms});
+      wres[wi].push({st, li, k:w.k, g, ok, miss:w.miss, log:w.log, ms});
       if(st > 0){
         const s = wrStat(w.k); s.n++; if(!ok) s.miss++; s.r = ((s.r || "") + GR[g].c).slice(-RECENT);
+        if(isWW() && li === wlist[wi].length-1){   // たんご：さいご の もじ まで かいたら、いちばん わるい もじ の けっか を たんご の けっか に する
+          const t = egStat(), ws = (t.ww || (t.ww = {}))[wlist[wi]] || (t.ww[wlist[wi]] = {n:0, miss:0});
+          const gw = wres[wi].filter(x=>x.st===st).reduce((a,x)=>GR_ORDER.indexOf(x.g) > GR_ORDER.indexOf(a) ? x.g : a, "kanpeki");
+          ws.n++; if(gw==="oshii") ws.miss++; ws.r = ((ws.r || "") + GR[gw].c).slice(-RECENT);
+        }
         round.push({ok, ms}); api.calmNote(true, 99999);   // かく のは はやさ を みない
         api.onAnswered(ok); api.stickerStep(); api.saveStats();
       }
@@ -453,8 +460,9 @@
       clearTimeout(wTimer); wTimer = setTimeout(wAfter, 1100);
     }
     function wAfter(){
-      if(!active || area!=="write") return;
-      if(st < 2) st++; else { st = 0; wi++; }
+      if(!active || !isW()) return;
+      if(isWW() && li < wlist[wi].length-1) li++;
+      else { li = 0; if(st < (isWW() ? 1 : 2)) st++; else { st = 0; wi++; } }
       if(wi >= wlist.length){ finishW(); return; }
       startWrite();
       if(api.pendingSticker()) api.showStickerBanner();
@@ -462,23 +470,29 @@
     function finishW(){
       w = null; showView("r"); wSteps();
       $("egCheer").src = api.pickCheer();
-      $("egRTitle").textContent = `${wlist.length}もじ かけたね！`;
-      const cnt = res => res.filter(x=>x.st>0);
-      const n = wres.reduce((a,r)=>a+cnt(r).length, 0), okN = wres.reduce((a,r)=>a+cnt(r).filter(x=>x.ok).length, 0);
+      const ww = isWW(), done = wres.flat().filter(x=>x.st>0);
+      const n = done.length, okN = done.filter(x=>x.ok).length;
+      $("egRTitle").textContent = ww ? `${wlist.length}つの たんごを かけたね！` : `${wlist.length}もじ かけたね！`;
       $("egRScore").innerHTML = "";
-      $("egRList").innerHTML = wlist.map((k,i)=>{ const m = wres[i][2]; return `<span class="kj-ri ${m ? "g-"+m.g : ""}"><b class="eg-let">${k}</b><small>${m ? GR[m.g].short : ""}</small></span>`; }).join("");
-      const c = g => wres.flat().filter(x=>x.st>0 && x.g===g).length;
-      const f = [`練習した文字：${wlist.join("・")}（1文字ずつ なぞる→見て書く→見ないで書く）。見て書く・見ないで書く の${n}回で、かんぺき ${c("kanpeki")}回・いいね ${c("iine")}回・おしい ${c("oshii")}回（できあがった字の形を手本と比べて判定。なぞる は練習なので数えません）。`];
-      const osh = []; wlist.forEach((k,i)=>wres[i].forEach(x=>{ if(x.st>0 && x.g==="oshii") osh.push(`${k}（${["なぞる","見て書く","見ないで書く"][x.st]}）`); }));
+      // けっか：もじ は みないで かく、たんご は みて かく の いちばん わるい もじ
+      const worst = xs => xs.reduce((a,x)=>GR_ORDER.indexOf(x.g) > GR_ORDER.indexOf(a) ? x.g : a, "kanpeki");
+      const last = i => { const xs = wres[i].filter(x=>x.st===(ww ? 1 : 2)); return xs.length ? worst(xs) : null; };
+      $("egRList").innerHTML = wlist.map((k,i)=>{ const g = last(i); return `<span class="kj-ri ${g ? "g-"+g : ""}"><b class="eg-let">${ww ? `${wordOf(k).e} ${k}` : k}</b><small>${g ? GR[g].short : ""}</small></span>`; }).join("");
+      const c = g => done.filter(x=>x.g===g).length;
+      const SN = ["なぞる","見て書く","見ないで書く"];
+      const f = [ww
+        ? `練習した単語：${wlist.join("・")}（1文字ずつ なぞる→見て書く）。見て書く の${n}文字で、かんぺき ${c("kanpeki")}回・いいね ${c("iine")}回・おしい ${c("oshii")}回（1文字ずつ手本と形を比べて判定。なぞる は練習なので数えません）。`
+        : `練習した文字：${wlist.join("・")}（1文字ずつ なぞる→見て書く→見ないで書く）。見て書く・見ないで書く の${n}回で、かんぺき ${c("kanpeki")}回・いいね ${c("iine")}回・おしい ${c("oshii")}回（できあがった字の形を手本と比べて判定。なぞる は練習なので数えません）。`];
+      const osh = []; wlist.forEach((k,i)=>wres[i].forEach(x=>{ if(x.st>0 && x.g==="oshii") osh.push(ww ? `${k} の ${x.k}` : `${k}（${SN[x.st]}）`); }));
       if(osh.length) f.push(`「おしい」だった文字：${osh.join("、")}。手本と形（線の長さ・曲がり方）を見比べるのがおすすめです。`);
-      const ord = wlist.filter((k,i)=>wres[i].some(x=>x.log.some(l=>l.kind==="order")));
+      const ord = [...new Set(wres.flat().filter(x=>x.log.some(l=>l.kind==="order")).map(x=>x.k))];
       if(ord.length) f.push(`書き順のまちがいがあった文字：${ord.join("・")}。`);
       $("egRFind").innerHTML = f.map(x=>`<li>${x}</li>`).join("");
-      api.setPets("happy","happy"); api.say("cat", api.mcOn() ? (api.mcLine("finish") || "おつかれさま！") : "アルファベット おつかれさまにゃ！");
-      const avg = wres.flat().filter(x=>x.st>0).reduce((a,x)=>a+x.ms, 0) / Math.max(1, n);
+      api.setPets("happy","happy"); api.say("cat", api.mcOn() ? (api.mcLine("finish") || "おつかれさま！") : (ww ? "えいごの ことば おつかれさまにゃ！" : "アルファベット おつかれさまにゃ！"));
+      const avg = done.reduce((a,x)=>a+x.ms, 0) / Math.max(1, n);
       logged = true;
-      api.pushHistory({rid, lv:"えいご・かく", ok:okN, total:n, eigo:true, write:true, chars:wlist.join(""), avg:(avg/1000).toFixed(1)+"秒", findings:f});
-      api.logSession({k:"eigo", a:"write", n, ok:okN, ms:Math.round(avg)});
+      api.pushHistory({rid, lv:`えいご・${AREAS[area].label}`, ok:okN, total:n, eigo:true, write:true, chars:ww ? wlist.join(" ") : wlist.join(""), avg:(avg/1000).toFixed(1)+"秒", findings:f});
+      api.logSession({k:"eigo", a:area, n, ok:okN, ms:Math.round(avg)});
       $("egTrack").querySelectorAll("i").forEach((d,i)=>{ d.className = wres[i].every(x=>x.st===0 || x.ok) ? "ok" : "ng"; });
       if(api.pendingSticker()) setTimeout(api.showStickerBanner, 600);
       $("egResult").scrollIntoView({behavior:"smooth", block:"start"});
@@ -489,18 +503,18 @@
     function start(){
       savePartial();
       active = true; logged = false; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null;
-      markArea(); round = []; cur = null; w = null; rid = Date.now().toString(36);
+      markArea(); round = []; cur = null; w = null; wlist = []; rid = Date.now().toString(36);
       $("egPop").hidden = true;
-      if(area==="write"){ wlist = rankLetters().slice(0, W_ROUND); wi = 0; st = 0; wres = wlist.map(()=>[]); showView("w"); startWrite(); }
+      if(isW()){ wlist = isWW() ? rankWords().slice(0, WW_ROUND) : rankLetters().slice(0, W_ROUND); wi = 0; st = 0; li = 0; wres = wlist.map(()=>[]); showView("w"); startWrite(); }
       else { showView("q"); nextQ(); }
     }
     // とちゅう で やめた とき（ほかの コース・ホーム へ／アプリ を とじる）：こたえた ぶん だけ きろく に のこす
     function savePartial(){
       if(!active || logged || !round.length) return;
       logged = true;
-      const okN = round.filter(r=>r.ok).length, avg = round.reduce((a,r)=>a+r.ms, 0) / round.length, wr = area==="write";
-      const chars = wr ? wlist.slice(0, wi + (st > 0 ? 1 : 0)).join("") : "";
-      const f = [wr ? `練習した文字：${chars.split("").join("・")}（途中でやめました）。見て書く・見ないで書く の${round.length}回のうち、いいね以上 ${okN}回。`
+      const okN = round.filter(r=>r.ok).length, avg = round.reduce((a,r)=>a+r.ms, 0) / round.length, wr = isW();
+      const got = wlist.slice(0, wi + (st > 0 ? 1 : 0)), chars = !wr ? "" : isWW() ? got.join(" ") : got.join("");
+      const f = [wr ? `練習した${isWW() ? "単語" : "文字"}：${got.join("・")}（途中でやめました）。${isWW() ? "見て書く" : "見て書く・見ないで書く"} の${round.length}回のうち、いいね以上 ${okN}回。`
         : `えいご（${AREAS[area].label}）を${round.length}問で途中でやめました。${okN}問正解。`];
       api.pushHistory({rid, lv:`えいご・${AREAS[area].label}`, ok:okN, total:round.length, eigo:true, write:wr, chars, avg:(avg/1000).toFixed(1)+"秒", findings:f});
       api.logSession({k:"eigo", a:area, n:round.length, ok:okN, ms:Math.round(avg)});
@@ -509,18 +523,19 @@
     function stop(){ savePartial(); active = false; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null; ink = null; pid = null; cur = null; $("egPop").hidden = true; if(canSpeak) try{ speechSynthesis.cancel(); }catch(e){} }
     $("egAgain").addEventListener("click", ()=>{ start(); window.scrollTo({top:0}); });
     // キーボード：1〜4 で せんたくし、Enter で つぎへ
-    function key(d){ if(!active || !cur || area==="write" || !$("egPop").hidden) return false; const b = $("egCh").querySelector(`[data-i="${d}"]`); if(b && !b.disabled){ b.click(); return true; } return false; }
+    function key(d){ if(!active || !cur || isW() || !$("egPop").hidden) return false; const b = $("egCh").querySelector(`[data-i="${d}"]`); if(b && !b.disabled){ b.click(); return true; } return false; }
 
     /* ---------- おうちの方へ ---------- */
     function renderParent(box){
       if(!box) return;
-      const wr = egStat().wr || {}, done = W_ORDER.filter(k=>(wr[k]||{}).n);
+      const wr = egStat().wr || {}, done = W_ORDER.filter(k=>(wr[k]||{}).n), wdone = W_WORDS.filter(x=>((egStat().ww||{})[x.w]||{}).n).map(x=>x.w);
       box.innerHTML = `<h4>えいご</h4>
-        <p>「アルファベット」「たんご」「あいさつ」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
-        <p>「かく」は、アルファベット（大文字・小文字の52文字）を4本線の上で「なぞる→見て書く→見ないで書く」の3回書きます（1回5文字）。まだ書いていない文字を A a B b … の順に出し、そのあとは書いた回数が少ない文字・「おしい」が多い文字を先に出します。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として数えます。書き方が何通りかある文字（B・K・M など）は、どれで書いても正解です。</p>
+        <p>「アルファベット」「たんご」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
+        <p>「もじを かく」は、アルファベット（大文字・小文字の52文字）を4本線の上で「なぞる→見て書く→見ないで書く」の3回書きます（1回5文字）。まだ書いていない文字を A a B b … の順に出し、そのあとは書いた回数が少ない文字・「おしい」が多い文字を先に出します。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として数えます。書き方が何通りかある文字（B・K・M など）は、どれで書いても正解です。</p>
+        <p>「たんごを かく」は、絵のついた短い英単語（小文字・5文字まで。cat・dog・sun など${W_WORDS.length}語）を、1文字ずつ「なぞる→見て書く」で書きます（1回3語）。見て書く の1文字を1問として数えます。つづりを覚えて書くのは1年生には難しいので、見ないで書く はありません。まだ書いていない単語を短い順に出し、そのあとは もじを かく と同じ順で出します。</p>
         <p>選ぶ問題も書く練習も、「きょうの もくひょう」・シール・なかま・遊ぶ時間に、ほかのコースと同じように数えます。</p>
-        <p>書いたことのある文字：<b class="num">${done.length}</b> / 52${done.length ? `（${done.join(" ")}）` : ""}</p>`;
+        <p>書いたことのある文字：<b class="num">${done.length}</b> / 52${done.length ? `（${done.join(" ")}）` : ""}<br>書いたことのある単語：<b class="num">${wdone.length}</b> / ${W_WORDS.length}${wdone.length ? `（${wdone.join(" ")}）` : ""}</p>`;
     }
-    return {start, stop, key, renderParent, speak, _test:{makeAlpha, makeWord, makePhrase, varsOf, gradeOf, rankLetters, LETTERS}};
+    return {start, stop, key, renderParent, speak, _test:{makeAlpha, makeWord, varsOf, gradeOf, rankLetters, rankWords, W_WORDS, LETTERS}};
   };
 })();
