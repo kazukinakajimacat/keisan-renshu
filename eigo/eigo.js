@@ -385,8 +385,10 @@
     const wfb = (t, cls) => { $("egWFb").innerHTML = t ? `<span class="${cls||""} pop">${t}</span>` : ""; };
     // かきかた が なんとおり か ある もじ：いま まで の ふで に あう かきかた だけ のこして、どれか に あえば よい
     function judge(u){
-      // もじ が かんじ より ちいさい ので すこし きびしめ（かんじ は 12・15）
-      const tol = st===0 ? 10 : 12, i = w.si, off = st===0 ? [0,0] : w.off;
+      // ゆるさ：なぞる 14、みて かく・みないで かく 18（かんじ は 12・15）。
+      // 4ほん せん の うえ では、もじ の おおきさ・たかさ が こども ごと に ばらつく ので かんじ より ゆるく する。
+      // 1かくめ は まだ ずれ（off）が わからない ので、さらに 1.4ばい
+      const i = w.si, off = st===0 ? [0,0] : w.off, tol = st===0 ? 14 : i===0 ? 18*1.4 : 18;
       const res = w.alive.map(vi=>({vi, kind: w.vars[vi].length > i ? J.decide(u, w.vars[vi], i, off, tol) : "shape"}));
       const oks = res.filter(x=>x.kind==="ok");
       if(oks.length){
