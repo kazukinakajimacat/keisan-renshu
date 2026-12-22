@@ -500,6 +500,7 @@ button.oslot:disabled{cursor:default}
 .flip-fx i:nth-child(even){width:9px;height:9px;margin:-4.5px}
 @keyframes flip-ring{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}
 @keyframes flip-dot{0%{transform:rotate(var(--a)) translateY(calc(var(--s) * -.3)) scale(.4);opacity:1}60%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--s) * -.85)) scale(1);opacity:0}}
+.flip.hold *,.flip.hold *::before{animation-play-state:paused!important}
 .flip.done .flip-o,.flip.done .flip-in,.flip.done .flip-f.front{animation:none;transform:none}
 .flip.done .flip-o{perspective:none}
 .flip.done .flip-in{transform-style:flat}
@@ -3568,13 +3569,21 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const dots = FLIP_DOTS.map((c,i)=>`<i style="--c:${c};--a:${i*45+22}deg"></i>`).join("");
     return `<span class="flip" style="--s:${size}px"><span class="flip-o"><span class="flip-in"><span class="flip-f back" aria-hidden="true">${back}</span><span class="flip-f front">${stickerSVG(ps.dk, ps.tier, size)}</span></span></span><span class="flip-fx" aria-hidden="true">${dots}</span></span>`;
   }
-  // めくり おわったら 3D を はずす（うごきを へらす せってい では すぐ）
+  // めくり おわったら 3D を はずす（うごきを へらす せってい では すぐ）。
+  // ほかの おしらせ が ひらいて いる あいだ は めくらずに まって、とじたら めくる
+  const coverOpen = () => !!document.querySelector(".nk-modal:not([hidden])");
   function flipWatch(box){
     const f = box.querySelector(".flip"); if(!f) return;
     const done = ()=>f.classList.add("done");
     if(matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
-    f.querySelector(".flip-in").addEventListener("animationend", e=>{ if(e.animationName==="flip-y") done(); });
+    // さいごの きらっ（つぶ）まで みせて から「おわり」に する
+    f.addEventListener("animationend", e=>{ if(e.animationName==="flip-dot") done(); });
+    if(!coverOpen()) return;
+    f.classList.add("hold");
+    const t = setInterval(()=>{ if(!f.isConnected || !coverOpen()){ clearInterval(t); f.classList.remove("hold"); } }, 250);
   }
+  // めくって いる とちゅう か（みえて いる もの だけ。とじた あと の のこり は かぞえない）
+  const flipBusy = () => [...document.querySelectorAll(".flip:not(.done)")].some(f=>f.offsetParent);
 
   if(!stats.album) stats.album = {};
   let pendingSticker = null;
@@ -4473,9 +4482,14 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       ]
     });
   }
+  let nkQWait = 0;
   function nkShowQueue(){
     const nk = stats.nk; if(!nk || !nk.queue || !nk.queue.length || nkModalOpen) return;
     if(tourOn || !$("overlay").hidden || !$("missPop").hidden || !$("mcModal").hidden || !$("ckPop").hidden || (mode==="grid" && G && G.running)){ setTimeout(nkShowQueue, 1500); return; }
+    // シールの おしらせ が でる まえ・シールが めくれて いる あいだ は まつ（うえに かぶさって めくれる ところが みえなく なる ため）。
+    // なにかで まちつづけない よう、まつ のは 5びょう まで
+    if((pendingSticker || flipBusy()) && (!nkQWait || Date.now() - nkQWait < 5000)){ nkQWait = nkQWait || Date.now(); setTimeout(nkShowQueue, 400); return; }
+    nkQWait = 0;
     const ev = nk.queue.shift(); saveStats();
     const c = nk.cur;
     if(ev.t==="egg"){
