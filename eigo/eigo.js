@@ -298,8 +298,9 @@
     const varsAt = (k, dx) => !dx ? varsOf(k) : shiftCache[k+"@"+dx] || (shiftCache[k+"@"+dx] =
       varsOf(k).map(v=>v.map(r=>{ const d = shiftD(r.d, dx); return {d, pts:r.pts.map(([x,y])=>[x+dx,y]), len:r.len, path:new Path2D(d)}; })));
     const bboxX = refs => { let x0=1e9, x1=-1e9; refs.forEach(r=>r.pts.forEach(([x])=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); })); return [x0, x1]; };
-    // たんご の ならべかた：もじ の はば（ほそい もじ は 12）＋ あいだ 7、はし 10
-    const GAP = 7, MARGIN = 10;
+    // たんご の ならべかた：もじ の はば（ほそい もじ は 12）＋ あいだ GAP、はし MARGIN
+    // GAP：となり の もじ の しん の せん どうし の あいだ。なぞる せん の ふとさ（INK_W+2）の ぶん を たして、みえる すきま が 12（ふとさ の 1.5ばい）に なる ように
+    const GAP = 20, MARGIN = 12;
     function layoutWord(word){
       let cur = MARGIN;
       const letters = word.split("").map(k=>{ const [x0, x1] = bboxX(varsOf(k)[0]), wd = Math.max(x1-x0, 12), dx = cur + (wd-(x1-x0))/2 - x0; cur += wd + GAP; return {k, dx}; });
