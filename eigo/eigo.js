@@ -120,9 +120,10 @@
       </div>
       <div class="choices eg-choices" id="egCh"></div>
       <div class="fb" id="egFb" aria-live="polite"></div>
+      <div class="card pk-card" id="egPick" hidden></div>
       <div class="card kj-card eg-wcard" id="egWCard" hidden>
         <div class="tags"><span class="ptag" id="egWTag"></span></div>
-        <div class="kj-btns"><button type="button" class="kj-nbtn" id="egPickBtn">えらぶ</button><button type="button" class="kj-nbtn" id="egNoteBtn" aria-label="えいご ノート">ノート</button></div>
+        <button type="button" class="kj-nbtn" id="egNoteBtn" aria-label="えいご ノート">ノート</button>
         <div class="kj-ex eg-wex2" id="egWEx"></div>
         <div class="kj-row">
           <div class="kj-model" id="egModel" aria-hidden="true"><canvas id="egModelC"></canvas><span>おてほん</span></div>
@@ -186,7 +187,8 @@
       if(isW()) $("egTot").textContent = n;   // えらんだ とき は その かず
       $("egOk").textContent = round.filter(r=>r.ok).length;
     }
-    function showView(v){   // "q"（えらぶ）・"w"（かく）・"r"（けっか）
+    function showView(v){   // "q"（えらぶ もんだい）・"p"（かく まえ の おまかせ／えらぶ）・"w"（かく）・"r"（けっか）
+      $("egPick").hidden = v!=="p";
       $("egCard").hidden = v!=="q"; $("egCh").hidden = v!=="q"; $("egFb").hidden = v!=="q";
       $("egWCard").hidden = v!=="w"; $("egResult").hidden = v!=="r";
       const wr = isW();
@@ -545,7 +547,7 @@
       active = true; logged = false; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null;
       markArea(); round = []; cur = null; w = null; wlist = []; rid = Date.now().toString(36);
       $("egPop").hidden = true;
-      if(isW()){ wlist = picks ? [...picks] : isWW() ? rankWords().slice(0, WW_ROUND) : rankLetters().slice(0, W_ROUND); wi = 0; st = 0; traced = null; wres = wlist.map(()=>[]); showView("w"); startWrite(); }
+      if(isW()){ wlist = []; showView("p"); choose(); }
       else { showView("q"); nextQ(); }
     }
     // とちゅう で やめた とき（ほかの コース・ホーム へ／アプリ を とじる）：こたえた ぶん だけ きろく に のこす
@@ -566,18 +568,26 @@
     function key(d){ if(!active || !cur || isW() || !$("egPop").hidden) return false; const b = $("egCh").querySelector(`[data-i="${d}"]`); if(b && !b.disabled){ b.click(); return true; } return false; }
 
 
-    /* ---------- えらぶ（もじを かく・たんごを かく） ----------
-       picks：こども が「えらぶ」で えらんだ もの（なければ おまかせ）。えいご の がめん を でる か、れんしゅう を かえる まで つづく */
+    /* ---------- かく まえ に えらぶ（もじを かく・たんごを かく） ----------
+       picks：こども が「えらぶ」で えらんだ もの（おまかせ は null）。「もういちど」で また えらぶ とき、まえ に えらんだ もの に しるし が つく */
     let picks = null;
     const CAT_NAME = {animal:"どうぶつ", food:"たべもの", color:"いろ", number:"かず", ride:"のりもの", body:"からだ", nature:"しぜん"};
-    function openPicker(){
-      const groups = isWW()
-        ? Object.keys(CAT_NAME).map(c=>({label:CAT_NAME[c], items:W_WORDS.filter(x=>x.c===c).map(x=>({v:x.w, html:`<span class="eg-emo">${x.e}</span><b class="eg-let">${x.w}</b>`}))})).filter(g=>g.items.length)
+    const emo = x => /^\d+$/.test(x.e) ? `<span class="eg-dig num">${x.e}</span>` : `<span class="eg-emo">${x.e}</span>`;
+    // かく まえ：おまかせ か えらぶ（たんご は なかま ごと、EIGO_WORDS の じゅん）
+    function choose(){
+      const ww = isWW(), wset = new Set(W_WORDS.map(x=>x.w));
+      const groups = ww
+        ? Object.keys(CAT_NAME).map(c=>({label:CAT_NAME[c], items:EIGO_WORDS.filter(x=>x.c===c && wset.has(x.w)).map(x=>({v:x.w, html:`${emo(x)}<b class="eg-let">${x.w}</b>`}))})).filter(g=>g.items.length)
         : [{label:"おおもじ", items:UPPER.split("").map(k=>({v:k, html:`<b class="eg-let">${k}</b>`}))}, {label:"こもじ", items:LOWER.split("").map(k=>({v:k, html:`<b class="eg-let">${k}</b>`}))}];
-      window.ItemPicker.open({title: isWW() ? "かく たんごを えらぼう" : "かく もじを えらぼう", groups, selected: picks || [],
-        onStart(list){ savePartial(); picks = list; start(); window.scrollTo({top:0}); }});
+      api.setPets(null,null); api.say(pick(["cat","dog"]), ww ? "どの たんごを かく？ おまかせ でも いいよ" : "どの もじを かく？ おまかせ でも いいよ");
+      window.ItemPicker.mount($("egPick"), {what: ww ? "たんご" : "もじ", autoNote: ww ? `${WW_ROUND}つ` : `${W_ROUND}もじ`, groups, selected: picks || [],
+        onStart(list){ picks = list; begin(); window.scrollTo({top:0}); }});
     }
-    $("egPickBtn").addEventListener("click", openPicker);
+    function begin(){
+      rid = Date.now().toString(36); logged = false;
+      wlist = picks ? [...picks] : isWW() ? rankWords().slice(0, WW_ROUND) : rankLetters().slice(0, W_ROUND);
+      wi = 0; st = 0; traced = null; wres = wlist.map(()=>[]); showView("w"); startWrite();
+    }
 
     /* ---------- えいご ノート ----------
        もじ は「みないで かく」、たんご は「みて かく」で かいた もの を そのまま のこす（1つ ごと に はじめて の 1まい と あたらしい 10まい）。
@@ -618,7 +628,7 @@
       </div>`;
     document.body.appendChild(noteEl);
     let noteSel = null;
-    const tileLabel = k => k.length > 1 ? `<span class="eg-emo">${wordOf(k).e}</span><b class="eg-let">${k}</b>` : `<b class="eg-let">${k}</b>`;
+    const tileLabel = k => k.length > 1 ? `${emo(wordOf(k))}<b class="eg-let">${k}</b>` : `<b class="eg-let">${k}</b>`;
     function noteRender(){
       const body = $("egnBody"), has = noteKeys();
       if(noteSel && notes[noteSel]){
@@ -626,7 +636,7 @@
         const pv = many ? has[(at - 1 + has.length) % has.length] : null, nx = many ? has[(at + 1) % has.length] : null;
         const it = noteSel.length > 1 ? wordOf(noteSel) : null;
         body.innerHTML = `<div class="eg-nav"><button type="button" class="kn-back" id="egnList">← いちらん</button>${many ? `<button type="button" class="kn-back eg-prev" id="egnPrev" aria-label="まえ">‹ まえ</button><button type="button" class="kn-back" id="egnNext" aria-label="つぎ">つぎ ›</button>` : ""}</div>
-          <h3 class="kn-k eg-let">${it ? `<span class="eg-emo">${it.e}</span> ` : ""}${esc(noteSel)}${it && it.k ? `<small class="eg-nk">${it.k}</small>` : ""}</h3>
+          <h3 class="kn-k eg-let">${it ? `${emo(it)} ` : ""}${esc(noteSel)}${it && it.k ? `<small class="eg-nk">${it.k}</small>` : ""}</h3>
           ${a.length > 1 ? `<div class="kn-cmp eg-cmp">${fig(first, "はじめて")}<span class="kn-arr" aria-hidden="true">→</span>${fig(last, "いま")}</div>`
             : `<div class="kn-cmp eg-cmp">${fig(first, "はじめて")}</div><p class="kn-sub">また かくと、くらべられるよ</p>`}
           <h4 class="kn-h">ぜんぶ（${a.length}まい）</h4><div class="kn-list eg-list">${[...a].reverse().map(e=>fig(e)).join("")}</div>`;
@@ -672,7 +682,7 @@
         <h4 class="eg-zk-h">もじ <span class="num">${nL} / 52</span></h4>
         <div class="eg-zk eg-zk-l">${W_ORDER.map(k=>tile(k, wr[k])).join("")}</div>
         <h4 class="eg-zk-h">たんご <span class="num">${nW} / ${W_WORDS.length}</span></h4>
-        <div class="eg-zk eg-zk-w">${W_WORDS.map(x=>tile(x.w, ww[x.w])).join("")}</div>
+        <div class="eg-zk eg-zk-w">${EIGO_WORDS.filter(x=>W_WORDS.some(y=>y.w===x.w)).map(x=>tile(x.w, ww[x.w])).join("")}</div>
         <button type="button" class="kj-nbtn2" id="egZkNote">えいご ノートを みる</button>`;
       box.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click", ()=>noteOpen(b.dataset.k)));
       $("egZkNote").addEventListener("click", ()=>noteOpen());
@@ -686,7 +696,7 @@
         <p>「アルファベット」「たんご」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
         <p>「もじを かく」は、アルファベット（大文字・小文字の52文字）を4本線の上で「なぞる→見て書く→見ないで書く」の3回書きます（1回5文字）。まだ書いていない文字を A a B b … の順に出し、そのあとは書いた回数が少ない文字・「おしい」が多い文字を先に出します。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として数えます。書き方が何通りかある文字（B・K・M など）は、どれで書いても正解です。</p>
         <p>「たんごを かく」は、絵のついた短い英単語（小文字・5文字まで。cat・dog・sun など${W_WORDS.length}語）を、英語のノートのように4本線に1語まるごと「なぞる→見て書く」で書きます（1回4語）。見て書く の1回を1問として数えます。つづりを覚えて書くのは1年生には難しいので、見ないで書く はありません。まだ書いていない単語を短い順に出し、そのあとは もじを かく と同じ順で出します。</p>
-        <p>書く練習では、子どもが画面の「えらぶ」で練習したい文字・単語を何こでも選べます（「おまかせ」で上の順に戻ります）。「もじを かく」の 見ないで書く と、「たんごを かく」の 見て書く で書いたものは、書いたままの形で「えいご ノート」（書く画面の「ノート」と「ずかん」）に残り、はじめての1まいと いまを並べて見られます（1つにつき、はじめての1まいと新しい${NOTE_MAX}まい）。「ずかん」の「えいご ずかん」では、52文字と単語ごとに、最近6回で いちばん多い結果（かんぺき・いいね・おしい）の色がつきます。</p>
+        <p>書く練習を始めるときに、子どもが「おまかせ」（上の順で出します）か「えらぶ」（練習したい文字・単語を何こでも選ぶ）を選びます。「もじを かく」の 見ないで書く と、「たんごを かく」の 見て書く で書いたものは、書いたままの形で「えいご ノート」（書く画面の「ノート」と「ずかん」）に残り、はじめての1まいと いまを並べて見られます（1つにつき、はじめての1まいと新しい${NOTE_MAX}まい）。「ずかん」の「えいご ずかん」では、52文字と単語ごとに、最近6回で いちばん多い結果（かんぺき・いいね・おしい）の色がつきます。</p>
         <p>選ぶ問題も書く練習も、「きょうの もくひょう」・シール・なかま・遊ぶ時間に、ほかのコースと同じように数えます。</p>
         <p>書いたことのある文字：<b class="num">${done.length}</b> / 52${done.length ? `（${done.join(" ")}）` : ""}<br>書いたことのある単語：<b class="num">${wdone.length}</b> / ${W_WORDS.length}${wdone.length ? `（${wdone.join(" ")}）` : ""}</p>`;
     }

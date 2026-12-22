@@ -170,46 +170,38 @@
   window.WriteJudge = {N, refOf, resample, score, decide, tidy, dist, plen, GRADES};
 
   /* ---------- えらぶ（かんじ・えいご の かく で つかう） ----------
-     ItemPicker.open({title, groups:[{label, items:[{v, html}]}], selected, onStart(list)})。
-     おした じゅん に えらぶ（もう いちど おすと はずす）。「はじめる」で onStart(えらんだ もの)、「おまかせ」で onStart(null) */
-  window.ItemPicker = (function(){
-    let el = null, sel = [], opt = null;
-    const $ = id => document.getElementById(id);
-    function build(){
-      el = document.createElement("div");
-      el.className = "kn pk"; el.id = "pkModal"; el.hidden = true;
-      el.innerHTML = `<div class="kn-card" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
-          <div class="kn-head"><h2 id="pkTitle"></h2><button type="button" class="kn-x" id="pkClose">とじる</button></div>
-          <div class="kn-body" id="pkBody"></div>
-          <div class="pk-foot"><button type="button" class="pk-auto" id="pkAuto">おまかせ</button><button type="button" class="pk-go" id="pkGo"></button></div>
-        </div>`;
-      document.body.appendChild(el);
-      const close = () => { el.hidden = true; };
-      $("pkClose").addEventListener("click", close);
-      el.addEventListener("click", e=>{ if(e.target === el) close(); });
-      document.addEventListener("keydown", e=>{ if(e.key === "Escape" && !el.hidden) close(); });
-      $("pkAuto").addEventListener("click", ()=>{ close(); opt.onStart(null); });
-      $("pkGo").addEventListener("click", ()=>{ if(!sel.length) return; close(); opt.onStart([...sel]); });
-    }
-    function render(){
-      $("pkBody").innerHTML = `<p class="kn-sub">れんしゅう したい ものを おしてね（なんこ でも）</p>` + opt.groups.map(g=>`
-        ${g.label ? `<h4 class="kn-h">${g.label}</h4>` : ""}<div class="pk-grid">${g.items.map(it=>{ const i = sel.indexOf(it.v);
-          return `<button type="button" class="pk-t" data-v="${it.v}" aria-pressed="${i >= 0}">${it.html}${i >= 0 ? `<i class="num">${i+1}</i>` : ""}</button>`; }).join("")}</div>`).join("");
-      $("pkBody").querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click", ()=>{
+     かく まえ に その ばしょ（box）に だす：①「おまかせ」か「えらぶ」 → ②（えらぶ なら）いちらん から なんこ でも おして「○こ かく」。
+     ItemPicker.mount(box, {what, autoNote, groups:[{label, items:[{v, html}]}], selected, onStart(list か null)})。
+     おした じゅん に だす（もう いちど おすと はずす）。おまかせ は onStart(null) */
+  window.ItemPicker = {mount(box, o){
+    const has = v => o.groups.some(g=>g.items.some(it=>it.v===v));
+    let sel = (o.selected || []).filter(has), mode = "ask";
+    function draw(){
+      if(mode === "ask"){
+        box.innerHTML = `<div class="pk-q">${o.what}を かくよ。どう する？</div>
+          <div class="pk-two">
+            <button type="button" class="pk-big" data-a="auto"><span class="pk-ic" aria-hidden="true">🎲</span><b>おまかせ</b><small>${o.autoNote}</small></button>
+            <button type="button" class="pk-big" data-a="pick"><span class="pk-ic" aria-hidden="true">👆</span><b>えらぶ</b><small>じぶんで えらぶ</small></button>
+          </div>`;
+        box.querySelector('[data-a="auto"]').addEventListener("click", ()=>o.onStart(null));
+        box.querySelector('[data-a="pick"]').addEventListener("click", ()=>{ mode = "pick"; draw(); });
+        return;
+      }
+      box.innerHTML = `<div class="pk-q">かきたい ${o.what}を おしてね（なんこ でも）</div>` + o.groups.map(g=>`
+        ${g.label ? `<h4 class="pk-h">${g.label}</h4>` : ""}<div class="pk-grid">${g.items.map(it=>{ const i = sel.indexOf(it.v);
+          return `<button type="button" class="pk-t" data-v="${it.v}" aria-pressed="${i >= 0}">${it.html}${i >= 0 ? `<i class="num">${i+1}</i>` : ""}</button>`; }).join("")}</div>`).join("")
+        + `<div class="pk-foot"><button type="button" class="pk-back">← もどる</button>
+            <button type="button" class="pk-go"${sel.length ? "" : " disabled"}>${sel.length ? `${sel.length}こ かく` : "えらんでね"}</button></div>`;
+      box.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click", ()=>{
         const v = b.dataset.v, i = sel.indexOf(v);
         if(i >= 0) sel.splice(i, 1); else sel.push(v);
-        const top = $("pkBody").scrollTop; render(); $("pkBody").scrollTop = top;
+        draw();
       }));
-      $("pkGo").textContent = sel.length ? `${sel.length}こ で はじめる` : "えらんでね";
-      $("pkGo").disabled = !sel.length;
+      box.querySelector(".pk-back").addEventListener("click", ()=>{ mode = "ask"; draw(); });
+      box.querySelector(".pk-go").addEventListener("click", ()=>{ if(sel.length) o.onStart([...sel]); });
     }
-    return {open(o){
-      if(!el) build();
-      opt = o; sel = (o.selected || []).filter(v=>o.groups.some(g=>g.items.some(it=>it.v===v)));
-      $("pkTitle").textContent = o.title;
-      render(); el.hidden = false; $("pkBody").scrollTop = 0; $("pkClose").focus();
-    }, isOpen: () => !!el && !el.hidden};
-  })();
+    draw();
+  }};
 
   window.KanjiCourse = function(api){
     const $ = id => document.getElementById(id);
@@ -226,7 +218,7 @@
       <div class="track" id="kjTrack" aria-hidden="true"></div>`;
     main.innerHTML = `<div class="card kj-card" id="kjCard">
         <div class="tags"><span class="ptag" id="kjTag"></span></div>
-        <div class="kj-btns"><button type="button" class="kj-nbtn" id="kjPickBtn">えらぶ</button><button type="button" class="kj-nbtn" id="kjNoteBtn" aria-label="かんじ ノート">ノート</button></div>
+        <button type="button" class="kj-nbtn" id="kjNoteBtn" aria-label="かんじ ノート">ノート</button>
         <div class="kj-ex" id="kjEx"></div>
         <div class="kj-row">
           <div class="kj-model" id="kjModel" aria-hidden="true"><canvas id="kjModelC"></canvas><span>おてほん</span></div>
@@ -234,6 +226,7 @@
         </div>
         <div class="kj-fb" id="kjFb" aria-live="polite"></div>
       </div>
+      <div class="card pk-card" id="kjPick" hidden></div>
       <div class="kj-empty card" id="kjEmpty" hidden>
         <div class="kj-empty-t">まだ かんじが えらばれて いないよ</div>
         <p>おうちの ひとに「おうちの方へ」で ならった かんじを えらんで もらってね</p>
@@ -261,7 +254,7 @@
 
     /* ---------- えらぶ ---------- */
     const kjStat = k => { const s = api.stats(); const t = s.kj || (s.kj = {}); return t[k] || (t[k] = {n:0, miss:0, memo:0, last:0}); };
-    // picks：こども が「えらぶ」で えらんだ じ（なければ おまかせ）。かんじ の がめん を でる まで つづく（もういちど でも おなじ じ）
+    // picks：こども が「えらぶ」で えらんだ じ（おまかせ は null）。「もういちど」で また えらぶ とき、まえ に えらんだ じ に しるし が ついて いる
     let picks = null;
     const pickRound = () => picks ? picks.filter(k=>on.includes(k)) : rankKanji(ALL.split("").filter(k=>on.includes(k)), api.stats().kj || {}).slice(0, ROUND);
 
@@ -489,20 +482,37 @@
       $("kjResult").scrollIntoView({behavior:"smooth", block:"start"});
     }
     function start(){
-      active = true; clearTimeout(timer);
-      round = pickRound(); ri = 0; st = 0; cur = {res: round.map(()=>[]), rid: Date.now().toString(36), done:false, logged:false};
-      if(!round.length){
-        w = null; $("kjCard").hidden = true; $("kjResult").hidden = true; $("kjEmpty").hidden = false;
+      active = true; clearTimeout(timer); w = null;
+      if(!ALL.split("").some(k=>on.includes(k))){
+        round = []; cur = null;
+        $("kjCard").hidden = true; $("kjResult").hidden = true; $("kjPick").hidden = true; $("kjEmpty").hidden = false;
         $("kjTrack").innerHTML = ""; $("kjNo").textContent = 0;
         $("kjSteps").querySelectorAll("i").forEach(el=>el.className = "");
         api.setPets(null,null); api.say("dog", "おうちの ひとに かんじを えらんで もらおう わん");
         return;
       }
+      choose();
+    }
+    // かく まえ：おまかせ か えらぶ
+    function choose(){
+      w = null; round = []; cur = null;
+      $("kjCard").hidden = true; $("kjResult").hidden = true; $("kjEmpty").hidden = true; $("kjPick").hidden = false;
+      $("kjTrack").innerHTML = ""; $("kjNo").textContent = 0; $("kjTot").textContent = ROUND;
+      $("kjSteps").querySelectorAll("i").forEach(el=>el.className = "");
+      api.setPets(null,null); api.say("dog", "どの かんじを かく？ おまかせ でも いいよ わん");
+      window.ItemPicker.mount($("kjPick"), {what:"かんじ", autoNote:`${ROUND}もじ`, selected: picks || [],
+        groups:[{label:"", items:ALL.split("").filter(k=>on.includes(k)).map(k=>({v:k, html:`<b>${k}</b>`}))}],
+        onStart(list){ picks = list; begin(); window.scrollTo({top:0}); }});
+    }
+    function begin(){
+      $("kjPick").hidden = true;
+      round = pickRound(); ri = 0; st = 0; cur = {res: round.map(()=>[]), rid: Date.now().toString(36), done:false, logged:false};
       startWrite();
     }
     /* つかいかた の あんない：その だん（0 なぞる・1 みて かく・2 みないで かく）の がめん を みせる だけ。
        まだ なにも かいて いない とき だけ（きろく には なにも のこさない）。あんない の あと は 0 に もどす */
     function preview(s){
+      if(active && !w && !$("kjPick").hidden){ picks = null; begin(); }   // あんない の ときは おまかせ で はじめて みせる
       if(!active || !w || w.si || w.inks.length || w.done.length || cur.res[ri].length || ri) return;
       st = s; w.hint = null; w.t0 = performance.now();
       $("kjTag").textContent = STAGES[st].tag;
@@ -514,12 +524,6 @@
     }
     function stop(){ if(active) savePartial(true); active = false; picks = null; clearTimeout(timer); cancelAnimationFrame(anim); anim = null; ink = null; pid = null; $("kjNote").hidden = true; }
     $("kjAgain").addEventListener("click", ()=>{ start(); window.scrollTo({top:0}); });
-    $("kjPickBtn").addEventListener("click", ()=>window.ItemPicker.open({
-      title:"かんじを えらぼう",
-      groups:[{label:"", items:ALL.split("").filter(k=>on.includes(k)).map(k=>({v:k, html:`<b>${k}</b>`}))}],
-      selected: picks || [],
-      onStart(list){ if(active) savePartial(true); picks = list; start(); window.scrollTo({top:0}); }
-    }));
 
     /* ---------- かんじ ノート ---------- */
     let notes = {}; try{ notes = JSON.parse(localStorage.getItem(NOTE_KEY) || "{}") || {}; }catch(e){ notes = {}; }
@@ -620,7 +624,7 @@
     function renderParent(box){
       if(!box) return;
       box.innerHTML = `<h4>習った字を選ぶ</h4>
-        <p>「かんじ」で出す字を選んでください（1年生の80字）。選んだ字から、①まだ書いていない字 → ②書いた回数が少ない字（2セット＝4回未満）→ ③最近6回で「おしい」が多い字 → ④「いいね」が多い字 → ⑤「かんぺき」が多い字 の順に出します（同じ順の字どうしはランダム）。子どもが、かんじ の画面の「えらぶ」で、この中から練習したい字を選ぶこともできます（「おまかせ」で上の順に戻ります）。1字につき「なぞる→見て書く→見ないで書く」の3回書きます。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として「きょうの もくひょう」やシールに数えます（1字で2問）。</p>
+        <p>「かんじ」で出す字を選んでください（1年生の80字）。選んだ字から、①まだ書いていない字 → ②書いた回数が少ない字（2セット＝4回未満）→ ③最近6回で「おしい」が多い字 → ④「いいね」が多い字 → ⑤「かんぺき」が多い字 の順に出します（同じ順の字どうしはランダム）。かんじ を始めるときに、子どもが「おまかせ」（この順で5字）か「えらぶ」（この中から練習したい字を何こでも選ぶ）を選びます。1字につき「なぞる→見て書く→見ないで書く」の3回書きます。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として「きょうの もくひょう」やシールに数えます（1字で2問）。</p>
         <p>書き順・向きが違う画や、形が大きく違う画は、その画だけ書き直しになります。書き上がった字は、位置と大きさをそろえて手本と形を比べ、「かんぺき」「いいね」「おしい」を出します（書き直しの回数は判定に入れません）。「かんぺき」「いいね」を正解として数えます。</p>
         <p>「見ないで書く」で書いた字は、書いたままの形で「かんじ ノート」（「ずかん」と、かんじ の画面の「ノート」）に残り、はじめての1まいと いまを並べて見られます（1字につき、はじめての1まいと新しい${NOTE_MAX}まい）。</p>
         <p class="kj-on-n">いま選んでいる字：<b class="num">${on.length}</b> / 80</p>

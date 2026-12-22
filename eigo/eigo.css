@@ -89,3 +89,4 @@ body.course .choice.eg-emo{font-size:clamp(36px,11vw,50px);padding:4px 0}
 .eg-zt.g-kanpeki{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
 .eg-zt.g-iine{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--surface))}
 .eg-zt.g-oshii{border-color:var(--ng);background:color-mix(in srgb,var(--ng) 12%,var(--surface))}
+.eg-dig{font-size:18px;font-weight:900;line-height:1}
