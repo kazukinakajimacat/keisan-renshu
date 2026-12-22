@@ -35,10 +35,11 @@
 .eg-ri{font-family:inherit;color:var(--ink);cursor:pointer}
 .eg-ri b{font-size:24px}
 /* かく */
-.eg-ww{display:inline-flex;gap:2px;font-size:34px;font-weight:900}
-.eg-ww b{padding:0 2px;border-bottom:3px solid transparent;color:var(--muted)}
-.eg-ww b.done{color:var(--ok)}
-.eg-ww b.now{color:var(--red);border-bottom-color:var(--red)}
+.eg-wcell{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}
+.eg-wcell b{font-size:36px;font-weight:900}
+.eg-wcell small{font-size:13px;color:var(--muted);font-weight:700}
+.eg-wwmode .kj-pad{flex:1 1 auto}
+.eg-wwmode .kj-ex{align-items:center;gap:10px}
 .eg-wex2{align-items:center;gap:8px}
 .eg-wl{font-size:34px;font-weight:900;color:var(--red)}
 .eg-wq{font-size:17px}

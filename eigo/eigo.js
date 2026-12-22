@@ -2,13 +2,13 @@
    ・えらぶ もんだい（アルファベット・たんご）：1かい 10もん。こたえの ボタンを おす。
    ・もじを かく：アルファベット（おおもじ・こもじ 52もじ）を 4ほん せん の うえで「なぞる → みて かく → みないで かく」。1かい 5もじ。
      かんじ と おなじ く、なぞる は れんしゅう で かぞえず、みて かく・みないで かく を 1かい 1もん と かぞえる（1もじ で 2もん）。
-   ・たんごを かく：えもじ の ついた みじかい たんご（こもじ）を、1もじ ずつ「なぞる → みて かく」。1かい 3たんご。
-     みて かく の 1もじ を 1もん と かぞえる（cat なら 3もん）。つづり を おぼえて かく のは 1ねんせい には むずかしい ので、みないで かく は ない。
+   ・たんごを かく：えもじ の ついた みじかい たんご（こもじ）を、えいご の ノート の ように 4ほん せん の おび に まるごと「なぞる → みて かく」。
+     1かい 4たんご。みて かく の 1かい を 1もん と かぞえる。つづり を おぼえて かく のは 1ねんせい には むずかしい ので、みないで かく は ない。
      はんてい は かんじ と おなじ もの（window.WriteJudge）。かきかた が なんとおり か ある もじ は どれ でも よい。
    ・こえ は ださない（ひょうじ した とき に よみあげない・「きく」ボタン も ない）。
      「きいて えらぶ」もんだい と よみあげ（speechSynthesis）は、リスニング を つくる とき の ために のこして あり、LISTEN を true に すると でる。
    ・きょうの もくひょう・シール・なかま・あそぶ じかん・いったん おちつこう は けいさん と おなじ ものを つかう。
-   ・こどもに みせる ぶん は ひらがな だけ（えいご の ことば は べつ）。データ は eigo/data.js */
+   ・こどもに みせる ぶん は ひらがな だけ（えいご の ことば と、かく たんご の よみ の カタカナ は べつ）。データ は eigo/data.js */
 (function(){
   const WORDS = window.EIGO_WORDS || [], NAMES = window.EIGO_NAMES || {}, LETTERS = window.EIGO_LETTERS || {};
   const AREAS = {
@@ -18,11 +18,11 @@
     wwrite:{label:"たんごを かく",   short:"📝"}
   };
   const AREA_KEY = "sansu-drill-eigo-v1";
-  const ROUND = 10, W_ROUND = 5, WW_ROUND = 3;
+  const ROUND = 10, W_ROUND = 5, WW_ROUND = 4;
   const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", LOWER = UPPER.toLowerCase();
   const W_ORDER = UPPER.split("").flatMap(c=>[c, c.toLowerCase()]);   // まだ かいて いない もじ は A a B b … の じゅん
   // かく たんご：こもじ だけ で 5もじ まで。みじかい じゅん（おなじ ながさ は データ の じゅん）
-  const W_WORDS = WORDS.filter(x=>/^[a-z]{2,5}$/.test(x.w)).map((x,i)=>({x,i})).sort((a,b)=>a.x.w.length-b.x.w.length || a.i-b.i).map(o=>o.x);
+  const W_WORDS = WORDS.filter(x=>/^[a-z]{2,5}$/.test(x.w)).map((x,i)=>({x,i})).sort((a,b)=>a.x.w.length-b.x.w.length || a.i-b.i).map(o=>Object.assign({}, o.x, {k:(window.EIGO_KANA||{})[o.x.w] || ""}));
   // にて いる もじ（まちがい の せんたくし に まぜる）
   const LIKE = ["bdpq","mnuh","ijl","aoec","ft","vwy","gq","EF","MNW","OQCGD","PRB","UV","IJLT","KX"];
   const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -278,15 +278,34 @@
       $("egResult").scrollIntoView({behavior:"smooth", block:"start"});
     }
 
-    /* ---------- かく（4ほん せん） ---------- */
+    /* ---------- かく（4ほん せん） ----------
+       もじ：1もじ を 109 の ます に かく（なぞる → みて かく → みないで かく）。
+       たんご：たんご まるごと を よこながの 4ほん せん の おび に かく（なぞる → みて かく）。
+         おび が ひろい とき（タブレット・パソコン）は、ノート の ように ひだり に なぞった たんご が のこり、みぎ に つづけて かく。
+         せまい とき（スマホ）は、なぞった あと おび を けして、おなじ ところ に かく。
+       はんてい は 1かく ずつ（もじ の じゅん → その もじ の かきじゅん）。できあがり は 1もじ ずつ かたち を くらべて へいきん する */
     const STAGES = [{key:"trace", tag:"うすい もじを なぞろう"}, {key:"copy", tag:"おてほんを みて かこう"}, {key:"memo", tag:"みないで かこう"}];
     const INK_W = 6, FEW = 4, RECENT = 6;
     const cache = {};
     const varsOf = k => cache[k] || (cache[k] = (LETTERS[k]||[]).map(v=>v.map(J.refOf)));
+    // よこ に ずらした かきかた（たんご の なかの もじ）。みち の すうじ は ぜんぶ「x y」の くみ
+    const shiftD = (d, dx) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m,x,y)=>`${+(+x+dx).toFixed(2)} ${y}`);
+    const shiftCache = {};
+    const varsAt = (k, dx) => !dx ? varsOf(k) : shiftCache[k+"@"+dx] || (shiftCache[k+"@"+dx] =
+      varsOf(k).map(v=>v.map(r=>{ const d = shiftD(r.d, dx); return {d, pts:r.pts.map(([x,y])=>[x+dx,y]), len:r.len, path:new Path2D(d)}; })));
+    const bboxX = refs => { let x0=1e9, x1=-1e9; refs.forEach(r=>r.pts.forEach(([x])=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); })); return [x0, x1]; };
+    // たんご の ならべかた：もじ の はば（ほそい もじ は 12）＋ あいだ 7、はし 10
+    const GAP = 7, MARGIN = 10;
+    function layoutWord(word){
+      let cur = MARGIN;
+      const letters = word.split("").map(k=>{ const [x0, x1] = bboxX(varsOf(k)[0]), wd = Math.max(x1-x0, 12), dx = cur + (wd-(x1-x0))/2 - x0; cur += wd + GAP; return {k, dx}; });
+      return {letters, W:Math.round(cur - GAP + MARGIN)};
+    }
     // もじ の おおきさ（はんてい の めやす を こもじ では すこし きびしく する）
     const sizeOf = refs => { let x0=1e9, x1=-1e9, y0=1e9, y1=-1e9; refs.forEach(r=>r.pts.forEach(([x,y])=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); })); return Math.max(x1-x0, y1-y0); };
     const GR = J.GRADES, GR_ORDER = ["kanpeki","iine","oshii"];
-    function gradeOf(d, refs){ const f = Math.max(0.7, Math.min(1, sizeOf(refs)/64)); return d <= 3.5*f ? "kanpeki" : d <= 6.5*f ? "iine" : "oshii"; }
+    const gradeD = d => d <= 3.5 ? "kanpeki" : d <= 6.5 ? "iine" : "oshii";
+    const normD = (inks, refs) => J.tidy(inks, refs) / Math.max(0.7, Math.min(1, sizeOf(refs)/64));
     // ① まだ かいて いない（ORDER の じゅん）→ ② かいた かず が すくない → ③ おしい が おおい → ④ いいね が おおい → ⑤ かんぺき が おおい（かんじ と おなじ）
     function rank(ORDER, wr){
       const key = k => { const s = wr[k] || {n:0}, r = s.r || "";
@@ -298,57 +317,64 @@
     }
     const rankLetters = () => rank(W_ORDER, egStat().wr || {});
     const rankWords = () => { const t = egStat(); return rank(W_WORDS.map(x=>x.w), t.ww || (t.ww = {})); };
-    const wordOf = w => W_WORDS.find(x=>x.w===w) || {e:"", w, j:""};
-    // li：たんご の なんもじめ を かいて いるか（もじ の とき は 0）
-    let wlist = [], wi = 0, st = 0, li = 0, wres = [], w = null, ink = null, pid = null, anim = null, wTimer = null, size = 260;
+    const wordOf = w => W_WORDS.find(x=>x.w===w) || {e:"", w, j:"", k:""};
+    // UW：おび の よこ の ながさ（109 の ます の たんい）。KU：1たんい の がめん の おおきさ（px）
+    let wlist = [], wi = 0, st = 0, wres = [], w = null, ink = null, pid = null, anim = null, wTimer = null, UW = 109, KU = 2.4, traced = null;
     const cv = $("egC"), cx = cv.getContext("2d"), mv = $("egModelC"), mx = mv.getContext("2d");
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#000";
+    const room = () => Math.max(160, ($("egWCard").clientWidth || 300) - 28);
     function fit(){
-      const pad = cv.parentElement, room = Math.max(160, Math.min(320, pad.clientWidth || 260)), vh = window.innerHeight || 660;
-      size = Math.floor(Math.max(170, Math.min(room, vh - 360)));
-      const dpr = window.devicePixelRatio || 1;
-      [[cv, size], [mv, Math.round(size*0.42)]].forEach(([c, s])=>{ c.style.width = c.style.height = s+"px"; c.width = c.height = Math.round(s*dpr); });
+      const vh = window.innerHeight || 660, dpr = window.devicePixelRatio || 1;
+      if(isWW()) KU = Math.max(0.9, Math.min(room()/UW, (vh - 330)/109, 2.2));
+      else KU = Math.max(170, Math.min(room() - Math.round(room()*0.3), 320, vh - 360)) / 109;
+      cv.style.width = Math.round(UW*KU)+"px"; cv.style.height = Math.round(109*KU)+"px";
+      cv.width = Math.round(UW*KU*dpr); cv.height = Math.round(109*KU*dpr);
+      const ms = Math.round(109*KU*0.42); mv.style.width = mv.style.height = ms+"px"; mv.width = mv.height = Math.round(ms*dpr);
       draw(); drawModel();
     }
-    // 4ほん せん（3ばんめ が きじゅん の せん。あかく する）
-    function lines(c, s){
-      const dpr = window.devicePixelRatio || 1;
-      c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,s,s);
+    // 4ほん せん（3ばんめ が きじゅん の せん。あかく する）。uw：よこ の ながさ、k：1たんい の px
+    function lines(c, uw, k){
+      const dpr = window.devicePixelRatio || 1, wpx = uw*k, hpx = 109*k;
+      c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,wpx,hpx);
       [6,38,70,102].forEach((y,i)=>{
-        const py = Math.round(s*y/109) + 0.5;
+        const py = Math.round(hpx*y/109) + 0.5;
         c.strokeStyle = i===2 ? css("--red") : css("--line"); c.globalAlpha = i===2 ? 0.55 : 1;
         c.lineWidth = 1.5; c.setLineDash(i===1 ? [5,5] : []);
-        c.beginPath(); c.moveTo(4, py); c.lineTo(s-4, py); c.stroke();
+        c.beginPath(); c.moveTo(4, py); c.lineTo(wpx-4, py); c.stroke();
       });
       c.globalAlpha = 1; c.setLineDash([]);
     }
-    const unit = (c, s, off=[0,0]) => { const dpr = window.devicePixelRatio || 1, k = s/109*dpr; c.setTransform(k,0,0,k,off[0]*k,off[1]*k); };
-    const refsNow = () => w.vars[w.alive[0]];
+    const unit = (c, k, off=[0,0]) => { const dpr = window.devicePixelRatio || 1, s = k*dpr; c.setTransform(s,0,0,s,off[0]*s,off[1]*s); };
+    const curU = () => w.units[w.li];
+    const refsOf = U => U.vars[U.alive[0]];
+    const refsNow = () => refsOf(curU());
     function strokePath(c, p, color, wd){ c.strokeStyle = color; c.lineWidth = wd; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(p); }
     function line(u, color){
-      unit(cx, size); cx.strokeStyle = color; cx.lineWidth = INK_W; cx.lineCap = "round"; cx.lineJoin = "round";
+      unit(cx, KU); cx.strokeStyle = color; cx.lineWidth = INK_W; cx.lineCap = "round"; cx.lineJoin = "round";
       cx.beginPath(); cx.moveTo(u[0][0], u[0][1]); u.forEach(q=>cx.lineTo(q[0], q[1]));
       if(u.length===1) cx.lineTo(u[0][0]+0.01, u[0][1]);
       cx.stroke();
     }
+    const dot = p => { cx.fillStyle = css("--red"); cx.beginPath(); cx.arc(p[0], p[1], 3.2, 0, Math.PI*2); cx.fill(); };
     function draw(){
       if(!w) return;
-      lines(cx, size);
-      const refs = refsNow(), guide = st===0;
-      unit(cx, size);
-      if(guide){ cx.globalAlpha = 0.28; refs.forEach(r=>strokePath(cx, r.path, css("--muted"), INK_W+2)); cx.globalAlpha = 1; }
-      if(w.hint !== null && !anim){ unit(cx, size, w.off); cx.globalAlpha = 0.35; strokePath(cx, refs[w.hint].path, css("--blue"), INK_W+2); cx.globalAlpha = 1; }
-      if(guide){ unit(cx, size); w.inks.forEach((_,i)=>strokePath(cx, refs[i].path, css("--ink"), INK_W)); }
-      else w.inks.forEach(u=>line(u, css("--ink")));
-      if(guide && w.si < refs.length){
-        unit(cx, size); const p = refs[w.si].pts[0];
-        cx.fillStyle = css("--red"); cx.beginPath(); cx.arc(p[0], p[1], 3.2, 0, Math.PI*2); cx.fill();
-      }
+      lines(cx, UW, KU);
+      const guide = st===0;
+      unit(cx, KU);
+      // ひだり に のこす なぞった たんご（おび が ひろい とき の みて かく）
+      if(traced){ cx.globalAlpha = 0.55; traced.forEach(p=>strokePath(cx, p, css("--ink"), INK_W)); cx.globalAlpha = 1; }
+      if(guide){ cx.globalAlpha = 0.28; w.units.forEach(U=>refsOf(U).forEach(r=>strokePath(cx, r.path, css("--muted"), INK_W+2))); cx.globalAlpha = 1; }
+      if(w.hint !== null && !anim){ unit(cx, KU, w.off); cx.globalAlpha = 0.35; strokePath(cx, refsNow()[w.hint].path, css("--blue"), INK_W+2); cx.globalAlpha = 1; unit(cx, KU); }
+      w.units.forEach(U=>{
+        if(guide){ const refs = refsOf(U); U.inks.forEach((_,i)=>strokePath(cx, refs[i].path, css("--ink"), INK_W)); }
+        else U.inks.forEach(u=>line(u, css("--ink")));
+      });
+      if(guide && !w.fin){ unit(cx, KU); dot(refsNow()[w.si].pts[0]); }
       if(ink && ink.length) line(ink, css("--blue"));
     }
     function drawModel(){
-      if(!w) return;
-      const s = Math.round(size*0.42); lines(mx, s); unit(mx, s);
+      if(!w || isWW()) return;
+      const k = 109*KU*0.42/109; lines(mx, 109, k); unit(mx, k);
       refsNow().forEach(r=>strokePath(mx, r.path, css("--ink"), INK_W));
     }
     function playHint(i){
@@ -357,14 +383,14 @@
       const tick = t => {
         const f = Math.min(1, (t - t0)/dur);
         anim = f < 1 ? requestAnimationFrame(tick) : null;
-        draw(); unit(cx, size, w.off);
+        draw(); unit(cx, KU, w.off);
         cx.setLineDash([r.len*f, r.len+10]); strokePath(cx, r.path, css("--blue"), INK_W+1); cx.setLineDash([]);
-        const p = r.pts[0]; cx.fillStyle = css("--red"); cx.beginPath(); cx.arc(p[0], p[1], 3.2, 0, Math.PI*2); cx.fill();
+        dot(r.pts[0]);
         if(!anim) draw();
       };
       anim = requestAnimationFrame(tick);
     }
-    const toUnit = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left)/b.width*109, (e.clientY - b.top)/b.height*109]; };
+    const toUnit = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left)/b.width*UW, (e.clientY - b.top)/b.height*109]; };
     cv.addEventListener("pointerdown", e=>{
       if(!w || w.fin || pid !== null) return;
       e.preventDefault(); pid = e.pointerId; try{ cv.setPointerCapture(pid); }catch(_){}
@@ -380,39 +406,47 @@
     const up = e=>{ if(e.pointerId !== pid) return; pid = null; const u = ink; ink = null; if(u) judge(u); else draw(); };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     const wfb = (t, cls) => { $("egWFb").innerHTML = t ? `<span class="${cls||""} pop">${t}</span>` : ""; };
+    const clamp = (v, m) => Math.max(-m, Math.min(m, v));
     // かきかた が なんとおり か ある もじ：いま まで の ふで に あう かきかた だけ のこして、どれか に あえば よい
     function judge(u){
       // ゆるさ：なぞる 14、みて かく・みないで かく 18（かんじ は 12・15）。
       // 4ほん せん の うえ では、もじ の おおきさ・たかさ が こども ごと に ばらつく ので かんじ より ゆるく する。
-      // 1かくめ は まだ ずれ（off）が わからない ので、さらに 1.4ばい
-      const i = w.si, off = st===0 ? [0,0] : w.off, tol = st===0 ? 14 : i===0 ? 18*1.4 : 18;
-      const res = w.alive.map(vi=>({vi, kind: w.vars[vi].length > i ? J.decide(u, w.vars[vi], i, off, tol) : "shape"}));
+      // 1かくめ は まだ ずれ（off）が わからない ので、さらに 1.4ばい。
+      // たんご を みて かく ときは、もじ と もじ の あいだ は こども の かきかた に まかせる（もじ の 1かくめ で よこ の ずれ を あわせなおす）
+      const U = curU(), i = w.si, tol = st===0 ? 14 : i===0 ? 18*1.4 : 18;
+      const offFor = refs => st===0 ? [0,0] : (isWW() && i===0) ? [clamp(u[0][0] - refs[0].pts[0][0], 60), w.off[1]] : w.off;
+      const res = U.alive.map(vi=>{ const refs = U.vars[vi]; return {vi, kind: refs.length > i ? J.decide(u, refs, i, offFor(refs), tol) : "shape"}; });
       const oks = res.filter(x=>x.kind==="ok");
       if(oks.length){
-        w.alive = oks.map(x=>x.vi);
-        const r = refsNow()[i];
+        U.alive = oks.map(x=>x.vi);
+        const refs = refsNow(), r = refs[i];
         if(st > 0){
-          const U = J.resample(u, J.N); let dx = 0, dy = 0;
-          U.forEach((q,j)=>{ dx += q[0]-r.pts[j][0]; dy += q[1]-r.pts[j][1]; });
-          const cl = v => Math.max(-14, Math.min(14, v));
-          w.off = [cl(w.off[0]*0.5 + dx/J.N*0.5), cl(w.off[1]*0.5 + dy/J.N*0.5)];
+          const P = J.resample(u, J.N); let dx = 0, dy = 0;
+          P.forEach((q,j)=>{ dx += q[0]-r.pts[j][0]; dy += q[1]-r.pts[j][1]; });
+          dx /= J.N; dy /= J.N;
+          w.off = isWW() && i===0 ? [clamp(dx, 60), clamp(w.off[1]*0.5 + dy*0.5, 14)]
+            : [clamp(w.off[0]*0.5 + dx*0.5, isWW() ? 60 : 14), clamp(w.off[1]*0.5 + dy*0.5, 14)];
         }
-        w.inks.push(u); w.si++; w.wrong = 0; w.hint = null; wfb("");
-        // かきおわった かきかた が あれば それ に きめる
-        const fin = w.alive.find(vi=>w.vars[vi].length === w.si);
-        if(fin != null){ w.alive = [fin]; finishWrite(); return; }
+        U.inks.push(u); w.si++; w.wrong = 0; w.hint = null; wfb("");
+        // かきおわった かきかた が あれば それ に きめて、つぎ の もじ へ
+        const fin = U.alive.find(vi=>U.vars[vi].length === w.si);
+        if(fin != null){
+          U.alive = [fin];
+          if(w.li < w.units.length-1){ w.li++; w.si = 0; draw(); return; }
+          finishWrite(); return;
+        }
         draw(); drawModel(); return;
       }
-      const kind = res[0].kind;
-      w.miss++; w.wrong++; w.log.push({i, kind});
-      if(w.wrong >= 2){ w.hint = i; wfb(`${i+1}かくめ は こう かくよ。みて から かいてね`, "ng"); playHint(i); }
-      else { wfb(kind==="order" ? `かく じゅんばんが ちがうよ。${i+1}かくめ を かこう` : "もういちど かいて みよう", "ng"); draw(); }
+      const kind = res[0].kind, who = isWW() ? `「${U.k}」の ` : "";
+      w.miss++; w.wrong++; w.log.push({li:w.li, i, kind});
+      if(w.wrong >= 2){ w.hint = i; wfb(`${who}${i+1}かくめ は こう かくよ。みて から かいてね`, "ng"); playHint(i); }
+      else { wfb(kind==="order" ? `かく じゅんばんが ちがうよ。${who}${i+1}かくめ を かこう` : "もういちど かいて みよう", "ng"); draw(); }
       api.say(pick(["cat","dog"]), kind==="order" ? "かく じゅんばんに きを つけてね" : "ゆっくりで だいじょうぶ");
     }
     function wEx(k){
       if(isWW()){
-        const it = wordOf(wlist[wi]);
-        return `<span class="eg-emo">${it.e}</span><span class="eg-ww eg-let">${it.w.split("").map((c,i)=>`<b class="${i<li ? "done" : i===li ? "now" : ""}">${c}</b>`).join("")}</span><span class="eg-wq">${it.j}</span>`;
+        const it = wordOf(k);
+        return `<span class="eg-emo">${it.e}</span><span class="eg-wcell"><b class="eg-let">${esc(it.w)}</b><small>${it.k || ""}</small></span>`;
       }
       const up = k===k.toUpperCase(), wd = wordFor(k), nm = letterYomi(k);
       const kindT = up ? "おおもじ" : "こもじ";
@@ -422,15 +456,22 @@
     function wSteps(){ $("egSteps").querySelectorAll("i").forEach((el,i)=>{ el.className = i<st ? "done" : i===st ? "now" : ""; }); track(); }
     function startWrite(){
       if(api.tlGate()) return;
-      const k = isWW() ? wlist[wi][li] : wlist[wi];
-      w = {k, vars:varsOf(k), alive:null, si:0, miss:0, wrong:0, off:[0,0], inks:[], hint:null, t0:performance.now(), log:[], fin:false};
-      w.alive = w.vars.map((_,i)=>i);
+      const item = wlist[wi], ww = isWW();
       showView("w");
-      $("egWTag").textContent = STAGES[st].tag;
-      $("egWEx").innerHTML = wEx(k);
-      $("egModel").hidden = st !== 1;
+      $("egWCard").classList.toggle("eg-wwmode", ww);
+      const L = ww ? layoutWord(item) : {letters:[{k:item, dx:0}], W:109};
+      // おび が ひろい とき は、なぞった たんご の みぎ に つづけて かく
+      const side = ww && room()/(L.W*2) >= 1.8;   // 1たんい 1.8px いじょう（4ほん せん の たかさ 196px いじょう）とれる とき だけ
+      if(st===0) traced = null;
+      else if(!side || !ww) traced = null;
+      UW = side ? L.W*2 : L.W;
+      const base = side && st===1 ? L.W : 0;
+      w = {item, units:L.letters.map(({k,dx})=>({k, vars:varsAt(k, dx+base), alive:null, inks:[]})), li:0, si:0, miss:0, wrong:0, off:[0,0], hint:null, t0:performance.now(), log:[], fin:false, side};
+      w.units.forEach(U=>U.alive = U.vars.map((_,i)=>i));
+      $("egWTag").textContent = ww && st===1 ? (side ? "みぎに つづけて かこう" : "おてほんを みて かこう") : STAGES[st].tag;
+      $("egWEx").innerHTML = wEx(item);
+      $("egModel").hidden = ww || st !== 1;
       wfb(""); wSteps(); fit();
-      if(li > 0) return;   // たんご の 2もじめ から は ことば を かえない
       api.setPets(null, null);
       const who = pick(["cat","dog"]);
       api.say(who, api.mcOn() ? (api.mcLine("questionStart") || STAGES[st].tag)
@@ -440,15 +481,13 @@
     }
     function finishWrite(){
       w.fin = true; draw();
-      const refs = refsNow(), g = gradeOf(J.tidy(w.inks, refs), refs), ok = g !== "oshii", ms = performance.now() - w.t0;
-      wres[wi].push({st, li, k:w.k, g, ok, miss:w.miss, log:w.log, ms});
+      // できあがり：もじ ごと に かたち を くらべて へいきん
+      const ds = w.units.map(U=>normD(U.inks, refsOf(U))), g = gradeD(ds.reduce((a,b)=>a+b, 0)/ds.length), ok = g !== "oshii", ms = performance.now() - w.t0;
+      wres[wi].push({st, k:w.item, g, ok, miss:w.miss, log:w.log, ms});
+      if(st===0 && w.side) traced = w.units.flatMap(U=>refsOf(U).map(r=>r.path));
       if(st > 0){
-        const s = wrStat(w.k); s.n++; if(!ok) s.miss++; s.r = ((s.r || "") + GR[g].c).slice(-RECENT);
-        if(isWW() && li === wlist[wi].length-1){   // たんご：さいご の もじ まで かいたら、いちばん わるい もじ の けっか を たんご の けっか に する
-          const t = egStat(), ws = (t.ww || (t.ww = {}))[wlist[wi]] || (t.ww[wlist[wi]] = {n:0, miss:0});
-          const gw = wres[wi].filter(x=>x.st===st).reduce((a,x)=>GR_ORDER.indexOf(x.g) > GR_ORDER.indexOf(a) ? x.g : a, "kanpeki");
-          ws.n++; if(gw==="oshii") ws.miss++; ws.r = ((ws.r || "") + GR[gw].c).slice(-RECENT);
-        }
+        const t = egStat(), s = isWW() ? ((t.ww || (t.ww = {}))[w.item] || (t.ww[w.item] = {n:0, miss:0})) : wrStat(w.item);
+        s.n++; if(!ok) s.miss++; s.r = ((s.r || "") + GR[g].c).slice(-RECENT);
         round.push({ok, ms}); api.calmNote(true, 99999);   // かく のは はやさ を みない
         api.onAnswered(ok); api.stickerStep(); api.saveStats();
       }
@@ -461,32 +500,30 @@
     }
     function wAfter(){
       if(!active || !isW()) return;
-      if(isWW() && li < wlist[wi].length-1) li++;
-      else { li = 0; if(st < (isWW() ? 1 : 2)) st++; else { st = 0; wi++; } }
+      if(st < (isWW() ? 1 : 2)) st++; else { st = 0; wi++; }
       if(wi >= wlist.length){ finishW(); return; }
       startWrite();
       if(api.pendingSticker()) api.showStickerBanner();
     }
     function finishW(){
-      w = null; showView("r"); wSteps();
+      w = null; traced = null; showView("r"); wSteps();
       $("egCheer").src = api.pickCheer();
       const ww = isWW(), done = wres.flat().filter(x=>x.st>0);
       const n = done.length, okN = done.filter(x=>x.ok).length;
       $("egRTitle").textContent = ww ? `${wlist.length}つの たんごを かけたね！` : `${wlist.length}もじ かけたね！`;
       $("egRScore").innerHTML = "";
-      // けっか：もじ は みないで かく、たんご は みて かく の いちばん わるい もじ
-      const worst = xs => xs.reduce((a,x)=>GR_ORDER.indexOf(x.g) > GR_ORDER.indexOf(a) ? x.g : a, "kanpeki");
-      const last = i => { const xs = wres[i].filter(x=>x.st===(ww ? 1 : 2)); return xs.length ? worst(xs) : null; };
+      // けっか：もじ は みないで かく、たんご は みて かく
+      const last = i => { const x = wres[i].find(x=>x.st===(ww ? 1 : 2)); return x ? x.g : null; };
       $("egRList").innerHTML = wlist.map((k,i)=>{ const g = last(i); return `<span class="kj-ri ${g ? "g-"+g : ""}"><b class="eg-let">${ww ? `${wordOf(k).e} ${k}` : k}</b><small>${g ? GR[g].short : ""}</small></span>`; }).join("");
       const c = g => done.filter(x=>x.g===g).length;
       const SN = ["なぞる","見て書く","見ないで書く"];
       const f = [ww
-        ? `練習した単語：${wlist.join("・")}（1文字ずつ なぞる→見て書く）。見て書く の${n}文字で、かんぺき ${c("kanpeki")}回・いいね ${c("iine")}回・おしい ${c("oshii")}回（1文字ずつ手本と形を比べて判定。なぞる は練習なので数えません）。`
+        ? `練習した単語：${wlist.join("・")}（1語ずつ、4本線に なぞる→見て書く）。見て書く の${n}回で、かんぺき ${c("kanpeki")}回・いいね ${c("iine")}回・おしい ${c("oshii")}回（1文字ずつ手本と形を比べた平均で判定。文字と文字のあいだは見ません。なぞる は練習なので数えません）。`
         : `練習した文字：${wlist.join("・")}（1文字ずつ なぞる→見て書く→見ないで書く）。見て書く・見ないで書く の${n}回で、かんぺき ${c("kanpeki")}回・いいね ${c("iine")}回・おしい ${c("oshii")}回（できあがった字の形を手本と比べて判定。なぞる は練習なので数えません）。`];
-      const osh = []; wlist.forEach((k,i)=>wres[i].forEach(x=>{ if(x.st>0 && x.g==="oshii") osh.push(ww ? `${k} の ${x.k}` : `${k}（${SN[x.st]}）`); }));
-      if(osh.length) f.push(`「おしい」だった文字：${osh.join("、")}。手本と形（線の長さ・曲がり方）を見比べるのがおすすめです。`);
+      const osh = []; wlist.forEach((k,i)=>wres[i].forEach(x=>{ if(x.st>0 && x.g==="oshii") osh.push(ww ? k : `${k}（${SN[x.st]}）`); }));
+      if(osh.length) f.push(`「おしい」だった${ww ? "単語" : "文字"}：${osh.join("、")}。手本と形（線の長さ・曲がり方）を見比べるのがおすすめです。`);
       const ord = [...new Set(wres.flat().filter(x=>x.log.some(l=>l.kind==="order")).map(x=>x.k))];
-      if(ord.length) f.push(`書き順のまちがいがあった文字：${ord.join("・")}。`);
+      if(ord.length) f.push(`書き順のまちがいがあった${ww ? "単語" : "文字"}：${ord.join("・")}。`);
       $("egRFind").innerHTML = f.map(x=>`<li>${x}</li>`).join("");
       api.setPets("happy","happy"); api.say("cat", api.mcOn() ? (api.mcLine("finish") || "おつかれさま！") : (ww ? "えいごの ことば おつかれさまにゃ！" : "アルファベット おつかれさまにゃ！"));
       const avg = done.reduce((a,x)=>a+x.ms, 0) / Math.max(1, n);
@@ -505,7 +542,7 @@
       active = true; logged = false; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null;
       markArea(); round = []; cur = null; w = null; wlist = []; rid = Date.now().toString(36);
       $("egPop").hidden = true;
-      if(isW()){ wlist = isWW() ? rankWords().slice(0, WW_ROUND) : rankLetters().slice(0, W_ROUND); wi = 0; st = 0; li = 0; wres = wlist.map(()=>[]); showView("w"); startWrite(); }
+      if(isW()){ wlist = isWW() ? rankWords().slice(0, WW_ROUND) : rankLetters().slice(0, W_ROUND); wi = 0; st = 0; traced = null; wres = wlist.map(()=>[]); showView("w"); startWrite(); }
       else { showView("q"); nextQ(); }
     }
     // とちゅう で やめた とき（ほかの コース・ホーム へ／アプリ を とじる）：こたえた ぶん だけ きろく に のこす
@@ -532,10 +569,10 @@
       box.innerHTML = `<h4>えいご</h4>
         <p>「アルファベット」「たんご」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
         <p>「もじを かく」は、アルファベット（大文字・小文字の52文字）を4本線の上で「なぞる→見て書く→見ないで書く」の3回書きます（1回5文字）。まだ書いていない文字を A a B b … の順に出し、そのあとは書いた回数が少ない文字・「おしい」が多い文字を先に出します。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として数えます。書き方が何通りかある文字（B・K・M など）は、どれで書いても正解です。</p>
-        <p>「たんごを かく」は、絵のついた短い英単語（小文字・5文字まで。cat・dog・sun など${W_WORDS.length}語）を、1文字ずつ「なぞる→見て書く」で書きます（1回3語）。見て書く の1文字を1問として数えます。つづりを覚えて書くのは1年生には難しいので、見ないで書く はありません。まだ書いていない単語を短い順に出し、そのあとは もじを かく と同じ順で出します。</p>
+        <p>「たんごを かく」は、絵のついた短い英単語（小文字・5文字まで。cat・dog・sun など${W_WORDS.length}語）を、英語のノートのように4本線に1語まるごと「なぞる→見て書く」で書きます（1回4語）。見て書く の1回を1問として数えます。つづりを覚えて書くのは1年生には難しいので、見ないで書く はありません。まだ書いていない単語を短い順に出し、そのあとは もじを かく と同じ順で出します。</p>
         <p>選ぶ問題も書く練習も、「きょうの もくひょう」・シール・なかま・遊ぶ時間に、ほかのコースと同じように数えます。</p>
         <p>書いたことのある文字：<b class="num">${done.length}</b> / 52${done.length ? `（${done.join(" ")}）` : ""}<br>書いたことのある単語：<b class="num">${wdone.length}</b> / ${W_WORDS.length}${wdone.length ? `（${wdone.join(" ")}）` : ""}</p>`;
     }
-    return {start, stop, key, renderParent, speak, _test:{makeAlpha, makeWord, varsOf, gradeOf, rankLetters, rankWords, W_WORDS, LETTERS}};
+    return {start, stop, key, renderParent, speak, _test:{makeAlpha, makeWord, varsOf, gradeD, layoutWord, rankLetters, rankWords, W_WORDS, LETTERS}};
   };
 })();
