@@ -2541,6 +2541,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   // level は おぼえて おく ところ（localStorage）は かえず、おわったら もとに もどす
   const SET_LV = "normal";
   function startSet(kind){
+    // きゅうけい ちゅう・きょうは ここまで の ときは、なにも かえずに おしらせ だけ だす
+    //（さきに level を かえると、はいれなかった のに「ふつう」の まま のこって しまう）
+    if(tlGate()) return;
+    if(drillSet) endSet(false);   // のこって いたら、まず もとの むずかしさ に もどす
     setLv0 = level;
     level = SET_LV; stopTimer(); $("timer").hidden = true;
     const list = kind==="idk" ? shuffle(idkList()).slice(0, SET_N).map(e=>({...pLoad(e.p), idkKey:e.key}))
@@ -2651,7 +2655,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       f.push("20問すべて正解でした。");
       const slowN = rs.filter(r=>r.slow).length;
       f.push(slowN<=2
-        ? "時間がかかった問題もほとんどなく、10までの計算はかなり安定していそうです。範囲を広げる段階に入ってもよさそうです。"
+        ? `時間がかかった問題もほとんどなく、${nrSel==="10" ? "10までの計算" : `「${LEVELS[level].label}」の計算`}はかなり安定していそうです。${nrSel==="10" ? "範囲を広げる段階に入ってもよさそうです。" : level==="super" ? "" : "一つ上の難しさに進んでもよさそうです。"}`
         : `正解はできていますが、時間がかかった問題が${slowN}問ありました。スピードが上がるまで同じ範囲を続けるのがよさそうです。`);
     }else{
       const worst = byType.filter(x=>x.n>=2 && (x.n-x.ok)/x.n>=0.4).sort((x,y)=>(y.n-y.ok)/y.n-(x.n-x.ok)/x.n)[0];
@@ -2664,7 +2668,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
 
       if(off1>=2 || (off1>=1 && off1===miss.length)) f.push(`答えが1ずれるミスが${off1}回ありました。数えはじめの数そのものを1つ目として数えている可能性があります。`);
       const tout = miss.filter(r=>r.errType==="timeout").length;
-      if(tout>=1) f.push(`10秒の時間切れが${tout}回ありました。答えは出せそうでも、まだ考える時間が必要な計算と見られます。`);
+      if(tout>=1) f.push(`時間切れが${tout}回ありました。答えは出せそうでも、まだ考える時間が必要な計算と見られます。`);
       if(conf>=1) f.push(`問題の意味の取り違えと思われるミスが${conf}回ありました（ひき算なのに足した、?の問題で右側の数をそのまま答えた、など）。問題を声に出して読むと防ぎやすいかもしれません。`);
 
       const tagInfo = {ten:"10がからむ計算（10のまとまり）", zero:"0を含む計算", big:"6以上の数を含む計算"};
@@ -5119,7 +5123,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
         <h5 style="margin-top:6px">いまの状態（期間に関係なく、これまで全体）</h5>
         <div class="tr-sub">いま苦手として多めに出している計算：${weakNow.length}こ</div>${weakNow.length ? fchips(weakNow, "ng") : `<p>いま、多めに出している計算はありません。</p>`}
         ${overcame.length ? `<div class="tr-sub">前は間違えていたけれど、今はすらすら解ける計算：${overcame.length}こ</div>${fchips(overcame, "ok")}` : ""}
-        <p>10までのたし算・ひき算（90こ）が対象です。式・文章題・ます計算など、どの形で解いても数えます。計算ごとの記録は${flFirst ? pgMD(flFirst) : "きょう"}から残しています（${FL_KEEP}日分）。「すらすら」などになった日は、はじめから記録があります。</p></div>
+        <p>ずかんにある30までのたし算・ひき算（450こ）が対象です。式・文章題・ます計算など、どの形で解いても数えます。計算ごとの記録は${flFirst ? pgMD(flFirst) : "きょう"}から残しています（${FL_KEEP}日分）。「すらすら」などになった日は、はじめから記録があります。</p></div>
 
       <div class="pg-sec"><h5>かんじ</h5>
         <div class="tr-tiles"><div class="tr-tile"><small>勉強した漢字</small><b>${kjChars.length}字</b><i>${kjN}回 書いた</i></div></div>
