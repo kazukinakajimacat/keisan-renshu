@@ -285,18 +285,19 @@
     /* ---------- かく（4ほん せん） ----------
        もじ：1もじ を 109 の ます に かく（なぞる → みて かく → みないで かく）。
        たんご：たんご まるごと を よこながの 4ほん せん の おび に かく（なぞる → みて かく）。
-         おび が ひろい とき（タブレット・パソコン）は、ノート の ように ひだり に なぞった たんご が のこり、みぎ に つづけて かく。
-         せまい とき（スマホ）は、なぞった あと おび を けして、おなじ ところ に かく。
+         ノート の ように、なぞる おび と かく おび を はじめ から 2だん ならべて おく（とちゅう で おび は かわらない）。
+         うえ の おび で なぞる → した の おび に かく。どの がめん でも おなじ（アプリ の はば は 560px まで なので、
+         よこ に ならべる と ながい たんご で もじ が ちいさく なりすぎる）。
        はんてい は 1かく ずつ（もじ の じゅん → その もじ の かきじゅん）。できあがり は 1もじ ずつ かたち を くらべて へいきん する */
     const STAGES = [{key:"trace", tag:"うすい もじを なぞろう"}, {key:"copy", tag:"おてほんを みて かこう"}, {key:"memo", tag:"みないで かこう"}];
     const INK_W = 6, FEW = 4, RECENT = 6;
     const cache = {};
     const varsOf = k => cache[k] || (cache[k] = (LETTERS[k]||[]).map(v=>v.map(J.refOf)));
     // よこ に ずらした かきかた（たんご の なかの もじ）。みち の すうじ は ぜんぶ「x y」の くみ
-    const shiftD = (d, dx) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m,x,y)=>`${+(+x+dx).toFixed(2)} ${y}`);
+    const shiftD = (d, dx, dy) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m,x,y)=>`${+(+x+dx).toFixed(2)} ${+(+y+dy).toFixed(2)}`);
     const shiftCache = {};
-    const varsAt = (k, dx) => !dx ? varsOf(k) : shiftCache[k+"@"+dx] || (shiftCache[k+"@"+dx] =
-      varsOf(k).map(v=>v.map(r=>{ const d = shiftD(r.d, dx); return {d, pts:r.pts.map(([x,y])=>[x+dx,y]), len:r.len, path:new Path2D(d)}; })));
+    const varsAt = (k, dx, dy=0) => !dx && !dy ? varsOf(k) : shiftCache[k+"@"+dx+","+dy] || (shiftCache[k+"@"+dx+","+dy] =
+      varsOf(k).map(v=>v.map(r=>{ const d = shiftD(r.d, dx, dy); return {d, pts:r.pts.map(([x,y])=>[x+dx,y+dy]), len:r.len, path:new Path2D(d)}; })));
     const bboxX = refs => { let x0=1e9, x1=-1e9; refs.forEach(r=>r.pts.forEach(([x])=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); })); return [x0, x1]; };
     // たんご の ならべかた：もじ の はば（ほそい もじ は 12）＋ あいだ GAP、はし MARGIN
     // GAP：となり の もじ の しん の せん どうし の あいだ。なぞる せん の ふとさ（INK_W+2）の ぶん を たして、みえる すきま が 12（ふとさ の 1.5ばい）に なる ように
@@ -323,30 +324,34 @@
     const rankLetters = () => rank(W_ORDER, egStat().wr || {});
     const rankWords = () => { const t = egStat(); return rank(W_WORDS.map(x=>x.w), t.ww || (t.ww = {})); };
     const wordOf = w => W_WORDS.find(x=>x.w===w) || {e:"", w, j:"", k:""};
-    // UW：おび の よこ の ながさ（109 の ます の たんい）。KU：1たんい の がめん の おおきさ（px）
-    let wlist = [], wi = 0, st = 0, wres = [], w = null, ink = null, pid = null, anim = null, wTimer = null, UW = 109, KU = 2.4, traced = null;
+    // UW・UH：かく ところ の よこ・たて の ながさ（109 の ます の たんい）。STRIPS：4ほん せん の おび の うえ の はし。KU：1たんい の がめん の おおきさ（px）
+    const SG = 16;   // stack の とき の おび と おび の あいだ
+    let wlist = [], wi = 0, st = 0, wres = [], w = null, ink = null, pid = null, anim = null, wTimer = null, UW = 109, UH = 109, STRIPS = [0], KU = 2.4, traced = null;
     const cv = $("egC"), cx = cv.getContext("2d"), mv = $("egModelC"), mx = mv.getContext("2d");
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#000";
     const room = () => Math.max(160, ($("egWCard").clientWidth || 300) - 28);
     function fit(){
       const vh = window.innerHeight || 660, dpr = window.devicePixelRatio || 1;
-      if(isWW()) KU = Math.max(0.9, Math.min(room()/UW, (vh - 330)/109, 2.2));
+      // たんご：2だん の おび が スクロール しないで ぜんぶ みえる ように、かく ところ の うえ の はし から がめん の した まで に おさめる（した の ことば の ぶん 56px あける）
+      if(isWW()){ const top = cv.getBoundingClientRect().top + window.scrollY; KU = Math.floor(Math.max(0.9, Math.min(room()/UW, (vh - Math.max(160, top) - 56)/UH, 2.2)) * 20) / 20; }   // 0.05 きざみ：なぞる → みて かく で うえ の ことば が かわっても おおきさ が ぶれない
       else KU = Math.max(170, Math.min(room() - Math.round(room()*0.3), 320, vh - 360)) / 109;
-      cv.style.width = Math.round(UW*KU)+"px"; cv.style.height = Math.round(109*KU)+"px";
-      cv.width = Math.round(UW*KU*dpr); cv.height = Math.round(109*KU*dpr);
+      cv.style.width = Math.round(UW*KU)+"px"; cv.style.height = Math.round(UH*KU)+"px";
+      cv.width = Math.round(UW*KU*dpr); cv.height = Math.round(UH*KU*dpr);
       const ms = Math.round(109*KU*0.42); mv.style.width = mv.style.height = ms+"px"; mv.width = mv.height = Math.round(ms*dpr);
       draw(); drawModel();
     }
-    // 4ほん せん（3ばんめ が きじゅん の せん。あかく する）。uw：よこ の ながさ、k：1たんい の px
-    function lines(c, uw, k){
-      const dpr = window.devicePixelRatio || 1, wpx = uw*k, hpx = 109*k;
+    // 4ほん せん（3ばんめ が きじゅん の せん。あかく する）。uw・uh：よこ・たて の ながさ、k：1たんい の px、ys：おび の うえ の はし
+    function lines(c, uw, k, uh=109, ys=[0]){
+      const dpr = window.devicePixelRatio || 1, wpx = uw*k, hpx = uh*k;
       c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,wpx,hpx);
-      [6,38,70,102].forEach((y,i)=>{
-        const py = Math.round(hpx*y/109) + 0.5;
+      // おび が 2ほん の とき は、おび ごと に うすく いろ を ぬって わける
+      if(ys.length > 1){ c.fillStyle = css("--ink"); c.globalAlpha = 0.05; ys.forEach(oy=>{ c.beginPath(); c.roundRect ? c.roundRect(2, oy*k, wpx-4, 109*k, 8) : c.rect(2, oy*k, wpx-4, 109*k); c.fill(); }); c.globalAlpha = 1; }
+      ys.forEach(oy=>[6,38,70,102].forEach((y,i)=>{
+        const py = Math.round((oy + y)*k) + 0.5;
         c.strokeStyle = i===2 ? css("--red") : css("--line"); c.globalAlpha = i===2 ? 0.55 : 1;
         c.lineWidth = 1.5; c.setLineDash(i===1 ? [5,5] : []);
         c.beginPath(); c.moveTo(4, py); c.lineTo(wpx-4, py); c.stroke();
-      });
+      }));
       c.globalAlpha = 1; c.setLineDash([]);
     }
     const unit = (c, k, off=[0,0]) => { const dpr = window.devicePixelRatio || 1, s = k*dpr; c.setTransform(s,0,0,s,off[0]*s,off[1]*s); };
@@ -363,10 +368,10 @@
     const dot = p => { cx.fillStyle = css("--red"); cx.beginPath(); cx.arc(p[0], p[1], 3.2, 0, Math.PI*2); cx.fill(); };
     function draw(){
       if(!w) return;
-      lines(cx, UW, KU);
+      lines(cx, UW, KU, UH, STRIPS);
       const guide = st===0;
       unit(cx, KU);
-      // ひだり に のこす なぞった たんご（おび が ひろい とき の みて かく）
+      // なぞった たんご（みて かく の とき、うえ の おび に のこす）
       if(traced){ cx.globalAlpha = 0.55; traced.forEach(p=>strokePath(cx, p, css("--ink"), INK_W)); cx.globalAlpha = 1; }
       if(guide){ cx.globalAlpha = 0.28; w.units.forEach(U=>refsOf(U).forEach(r=>strokePath(cx, r.path, css("--muted"), INK_W+2))); cx.globalAlpha = 1; }
       if(w.hint !== null && !anim){ unit(cx, KU, w.off); cx.globalAlpha = 0.35; strokePath(cx, refsNow()[w.hint].path, css("--blue"), INK_W+2); cx.globalAlpha = 1; unit(cx, KU); }
@@ -395,7 +400,7 @@
       };
       anim = requestAnimationFrame(tick);
     }
-    const toUnit = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left)/b.width*UW, (e.clientY - b.top)/b.height*109]; };
+    const toUnit = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left)/b.width*UW, (e.clientY - b.top)/b.height*UH]; };
     cv.addEventListener("pointerdown", e=>{
       if(!w || w.fin || pid !== null) return;
       e.preventDefault(); pid = e.pointerId; try{ cv.setPointerCapture(pid); }catch(_){}
@@ -465,15 +470,14 @@
       showView("w");
       $("egWCard").classList.toggle("eg-wwmode", ww);
       const L = ww ? layoutWord(item) : {letters:[{k:item, dx:0}], W:109};
-      // おび が ひろい とき は、なぞった たんご の みぎ に つづけて かく
-      const side = ww && room()/(L.W*2) >= 1.8;   // 1たんい 1.8px いじょう（4ほん せん の たかさ 196px いじょう）とれる とき だけ
-      if(st===0) traced = null;
-      else if(!side || !ww) traced = null;
-      UW = side ? L.W*2 : L.W;
-      const base = side && st===1 ? L.W : 0;
-      w = {item, units:L.letters.map(({k,dx})=>({k, vars:varsAt(k, dx+base), alive:null, inks:[]})), li:0, si:0, miss:0, wrong:0, off:[0,0], hint:null, t0:performance.now(), log:[], fin:false, side};
+      // たんご：うえ の おび で なぞる → した の おび に かく（みて かく の とき、うえ に なぞった たんご が のこる）
+      if(st===0 || !ww) traced = null;
+      UW = L.W;
+      STRIPS = ww ? [0, 109 + SG] : [0]; UH = STRIPS[STRIPS.length-1] + 109;
+      const by = ww && st===1 ? 109 + SG : 0;
+      w = {item, units:L.letters.map(({k,dx})=>({k, vars:varsAt(k, dx, by), alive:null, inks:[]})), li:0, si:0, miss:0, wrong:0, off:[0,0], hint:null, t0:performance.now(), log:[], fin:false, by};
       w.units.forEach(U=>U.alive = U.vars.map((_,i)=>i));
-      $("egWTag").textContent = ww && st===1 ? (side ? "みぎに つづけて かこう" : "おてほんを みて かこう") : STAGES[st].tag;
+      $("egWTag").textContent = ww && st===1 ? "したの せんに かこう" : STAGES[st].tag;
       $("egWEx").innerHTML = wEx(item);
       $("egModel").hidden = ww || st !== 1;
       wfb(""); wSteps(); fit();
@@ -489,8 +493,8 @@
       // できあがり：もじ ごと に かたち を くらべて へいきん
       const ds = w.units.map(U=>normD(U.inks, refsOf(U))), g = gradeD(ds.reduce((a,b)=>a+b, 0)/ds.length), ok = g !== "oshii", ms = performance.now() - w.t0;
       wres[wi].push({st, k:w.item, g, ok, miss:w.miss, log:w.log, ms});
-      if(st===0 && w.side) traced = w.units.flatMap(U=>refsOf(U).map(r=>r.path));
-      if(isWW() ? st===1 : st===2) noteAdd(w.item, w.units.flatMap(U=>U.inks), g);
+      if(st===0 && isWW()) traced = w.units.flatMap(U=>refsOf(U).map(r=>r.path));
+      if(isWW() ? st===1 : st===2) noteAdd(w.item, w.units.flatMap(U=>U.inks).map(u=>u.map(([x,y])=>[x, y - w.by])), g);   // した の おび に かいた もの は うえ の おび の たかさ に もどす
       if(st > 0){
         const t = egStat(), s = isWW() ? ((t.ww || (t.ww = {}))[w.item] || (t.ww[w.item] = {n:0, miss:0})) : wrStat(w.item);
         s.n++; if(!ok) s.miss++; s.r = ((s.r || "") + GR[g].c).slice(-RECENT);
