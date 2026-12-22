@@ -475,7 +475,35 @@ button.oslot:disabled{cursor:default}
 .gbanner.kira{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,var(--surface))}
 .gbanner.kira .gb-stamp{color:#E0A800}
 .gbanner.kira .gb-t{color:color-mix(in srgb,var(--yellow) 55%,var(--ink))}
-.gbanner.evo .gb-stamp{width:110px;height:110px;transform:none;animation:spin-in .8s ease-out}
+.gbanner.evo .gb-stamp{width:110px;height:110px;transform:none}
+/* シールの うらがえし（2026-12-23）
+   うら（しんか の ときは まえの ランクの シール）が ぽんと でて → ぷるぷる → くるっと めくれて おもて → きらっ。
+   うごかない とき（うごきを へらす せってい など）は さいごの すがた（おもて）の まま に なる よう、
+   .flip-in の ふだんの すがた を rotateY(180deg) に して、アニメーション は backwards で はじめを みせる。
+   おわったら JS で .done を つけて 3D を はずす（ウルトラレア の え が ぼやけない ように） */
+.flip{position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none;vertical-align:middle}
+.gb-stamp .flip{width:100%;height:100%}
+.flip-o{position:absolute;inset:0;perspective:calc(var(--s) * 4);animation:flip-intro .85s ease-out backwards}
+.flip-in{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(180deg);animation:flip-y .7s cubic-bezier(.45,0,.25,1) .85s backwards}
+.flip-f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip-f > svg,.flip-f > .stkw{width:100%;height:100%;display:block}
+.flip-f.front{transform:rotateY(180deg);animation:flip-show 1ms 1.2s backwards}
+.flip-f.back{animation:flip-hide 1ms 1.2s forwards}
+@keyframes flip-intro{0%{transform:scale(.3);opacity:0}35%{transform:scale(1.08);opacity:1}45%{transform:scale(1) rotate(0)}55%{transform:rotate(-7deg)}65%{transform:rotate(7deg)}75%{transform:rotate(-5deg)}85%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+@keyframes flip-y{0%{transform:rotateY(0) scale(1)}50%{transform:rotateY(90deg) scale(1.2)}100%{transform:rotateY(180deg) scale(1)}}
+@keyframes flip-show{from{opacity:0}to{opacity:1}}
+@keyframes flip-hide{to{opacity:0}}
+/* めくれた ときの きらっ：わ が ひろがって、まわりに つぶ が とびちる */
+.flip-fx{position:absolute;inset:0;pointer-events:none}
+.flip-fx::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--yellow);opacity:0;animation:flip-ring .6s ease-out 1.3s}
+.flip-fx i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--c);opacity:0;transform:rotate(var(--a));animation:flip-dot .8s ease-out 1.25s}
+.flip-fx i:nth-child(even){width:9px;height:9px;margin:-4.5px}
+@keyframes flip-ring{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes flip-dot{0%{transform:rotate(var(--a)) translateY(calc(var(--s) * -.3)) scale(.4);opacity:1}60%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--s) * -.85)) scale(1);opacity:0}}
+.flip.done .flip-o,.flip.done .flip-in,.flip.done .flip-f.front{animation:none;transform:none}
+.flip.done .flip-o{perspective:none}
+.flip.done .flip-in{transform-style:flat}
+.flip.done .flip-f.back{display:none}
 @keyframes spin-in{0%{transform:scale(.2) rotate(-200deg);opacity:0}70%{transform:scale(1.12) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 .cd.on.kira{background:color-mix(in srgb,var(--yellow) 26%,var(--surface))}
 .cd.kira svg{color:#E0A800}
@@ -754,7 +782,7 @@ span.stkw > svg{position:absolute;left:0;top:0;width:100%;height:100%;display:bl
 @keyframes twinkle{0%,100%{transform:scale(.6);opacity:.6}50%{transform:scale(1.2);opacity:1}}
 @keyframes hue{to{filter:hue-rotate(360deg)}}
 .sum-stk{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px}
-.sum-stk-img{animation:spin-in .8s ease-out}
+.sum-stk-img{line-height:0}
 .sum-stk-t{font-size:18px;font-weight:900;color:var(--ink);word-break:keep-all;text-align:center}
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
 .album .empty{grid-column:1/-1;text-align:center;line-height:1.7;padding:12px 8px;word-break:keep-all;overflow-wrap:anywhere}
@@ -2733,8 +2761,9 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     if(mcOn()){ setPets("happy",null); say("cat", mcLine("finish")); }
     if(pendingSticker){
       const ps = pendingSticker; pendingSticker = null;
-      $("sumStk").innerHTML = `<div class="sum-stk-img">${stickerSVG(ps.dk, ps.tier, 120)}</div><div class="sum-stk-t">${stickerMessage(ps)}</div>`;
+      $("sumStk").innerHTML = `<div class="sum-stk-img">${stickerFlip(ps, 120)}</div><div class="sum-stk-t">${stickerMessage(ps)}</div>`;
       $("sumStk").hidden = false;
+      flipWatch($("sumStk"));
     }else $("sumStk").hidden = true;
     const st=$("sumStars"); st.innerHTML="";
     for(let i=0;i<ROUND;i++){ const d=document.createElement("i"); if(i<s.ok) d.className="on"; st.appendChild(d); }
@@ -3510,6 +3539,29 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     return `<svg class="stk stk-pre" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 6"/><g opacity=".28" style="filter:grayscale(1)">${motifArt(mo)}</g></svg>`;
   }
 
+  /* シールの うら（はじめて もらう とき に めくる まえ の すがた） */
+  function stickerBack(){
+    const uid = "b"+Math.random().toString(36).slice(2,8);
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><pattern id="${uid}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#8EC3F2"/><rect width="5" height="10" fill="#B4D8F7"/></pattern></defs>
+      <circle cx="50" cy="50" r="46" fill="url(#${uid})" stroke="${K}" stroke-width="2"/>
+      <circle cx="50" cy="50" r="29" fill="#fff" stroke="${K}" stroke-width="2"/>
+      <text x="50" y="64" text-anchor="middle" font-size="40" font-weight="900" fill="${K}" font-family="inherit">?</text></svg>`;
+  }
+  /* シールの うらがえし：はじめて は うら → おもて、しんか は まえの ランク → あたらしい ランク */
+  const FLIP_DOTS = ["#FF7A7A","#FFC44D","#7EDC6B","#5BC0F0","#9B7BF0","#F07AC8","#FFC44D","#5BC0F0"];
+  function stickerFlip(ps, size){
+    const back = !ps.first && ps.from ? stickerSVG(ps.dk, ps.from, size) : stickerBack();
+    const dots = FLIP_DOTS.map((c,i)=>`<i style="--c:${c};--a:${i*45+22}deg"></i>`).join("");
+    return `<span class="flip" style="--s:${size}px"><span class="flip-o"><span class="flip-in"><span class="flip-f back" aria-hidden="true">${back}</span><span class="flip-f front">${stickerSVG(ps.dk, ps.tier, size)}</span></span></span><span class="flip-fx" aria-hidden="true">${dots}</span></span>`;
+  }
+  // めくり おわったら 3D を はずす（うごきを へらす せってい では すぐ）
+  function flipWatch(box){
+    const f = box.querySelector(".flip"); if(!f) return;
+    const done = ()=>f.classList.add("done");
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    f.querySelector(".flip-in").addEventListener("animationend", e=>{ if(e.animationName==="flip-y") done(); });
+  }
+
   if(!stats.album) stats.album = {};
   let pendingSticker = null;
   // いろいろ もんだいを といた かず（きょうの ぶん）で シールが しんか
@@ -3525,7 +3577,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const hit = top && STK_TIERS.indexOf(top) > curIdx ? top : null;
     if(hit){
       stats.album[k] = {tier:hit.key, at:Date.now(), mid:motifFor(k).id};
-      pendingSticker = {dk:k, tier:hit.key, first:!got};
+      pendingSticker = {dk:k, tier:hit.key, first:!got, from:got ? got.tier : null};
     }
     saveStats();
     renderStickerRow();
@@ -3550,7 +3602,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const ps = pendingSticker; if(!ps) return; pendingSticker = null;
     const bn=$("goalBanner");
     bn.classList.add("evo");
-    $("gbIcon").innerHTML = stickerSVG(ps.dk, ps.tier, 110);
+    $("gbIcon").innerHTML = stickerFlip(ps, 110);
+    flipWatch($("gbIcon"));
     $("gbTitle").textContent = ps.first ? "シール ゲット！" : "シールが しんか した！";
     const nx = STK_TIERS.find(x=>x.n>tierByKey(ps.tier).n), dn = (stats.days[ps.dk]||{}).dn||0;
     $("gbSub").textContent = `${stickerMessage(ps)}${nx ? `　あと ${Math.max(1,nx.n-dn)}もんで ${nx.label}` : "　きょうは さいこう ランク！"}`;
