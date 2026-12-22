@@ -808,6 +808,19 @@ span.stkw > svg{position:absolute;left:0;top:0;width:100%;height:100%;display:bl
 .nk-mpic .ms-pic{-webkit-touch-callout:default;-webkit-user-drag:auto}
 .alb small{font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap}
 .alb:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+/* ならんで いる シールの 3D（2026-12-23）
+   なぞると かたむく：ゆび（マウス）の ほうへ かたむいて、ひかり も ゆびに ついて うごく。はなすと ぷるんと もどる。
+   かたむける ところ は JS（tiltOn）で style.transform を かえる。--gx/--gy は ひかりの ばしょ */
+.alb,.ms-it.got{position:relative}
+.alb,.ms-it.got,.zk.m:not(.sw){transition:transform .55s cubic-bezier(.25,1.7,.45,1);-webkit-tap-highlight-color:transparent}
+.alb::before,.ms-it.got::before,.zk.m:not(.sw)::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.55),rgba(255,255,255,.12) 35%,transparent 65%);mix-blend-mode:screen}
+.tilt-on{z-index:2;transition:transform .08s linear!important}
+.tilt-on::before{opacity:1}
+/* じゅんに めくれる：シール ちょう が がめんに はいって きたら 1まいずつ くるっと（JS の dealPrep が --i を つける） */
+.deal-wait > *{opacity:0}
+.deal > *{animation:deal .6s cubic-bezier(.2,.9,.3,1.25) calc(var(--i,0) * 60ms) backwards}
+@keyframes deal{0%{transform:perspective(500px) rotateY(-110deg) scale(.7);opacity:0}40%{opacity:1}70%{transform:perspective(500px) rotateY(12deg) scale(1.04)}100%{transform:perspective(500px) rotateY(0) scale(1)}}
 .cd.stk-day > svg.stk,.cd.stk-day > .stkw{position:absolute;left:auto;right:2px;bottom:2px;top:auto;width:62%;height:62%;transform:none}
 .save-state{font-size:12px;color:var(--muted);text-align:center}
 .save-state[data-st="saved"]::before{content:"✓ ";color:var(--ok);font-weight:900}
@@ -3865,6 +3878,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     $("msGrid").innerHTML = have.map(({it, nk, nm})=> it
       ? `<button class="ms-it got" data-id="${it.id}" aria-label="${it.alt}"><img src="${msImg(it,true)}" alt="" loading="lazy" draggable="false"><span class="num">${it.label}</span></button>`
       : `<button class="ms-it got" data-nk="${nk}" aria-label="${nm}の たびだち シール"><img alt="" draggable="false"><span>${nm}</span></button>`).join("");
+    if(dealNext.ms){ dealNext.ms = false; dealPrep($("msGrid")); } else dealCancel($("msGrid"));
     $("msGrid").querySelectorAll(".ms-it").forEach(b=>{
       if(b.dataset.nk == null){ b.addEventListener("click", ()=>msShow(b.dataset.id, true)); return; }
       const i = Number(b.dataset.nk);
@@ -3894,14 +3908,62 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       const no = nth[k];
       return `<button class="alb" data-k="${k}">${stickerSVG(k, a.tier, 64)}<span class="num">${m}/${d}</span><small>${tierByKey(a.tier).label}${no>=2 ? `・${no}まいめ` : ""}</small></button>`;
     }).join("") : `<div class="empty">いろいろ もんだいや ます けいさんで ${STK_TIERS[0].n}もん とくと、さいしょの シールが もらえるよ</div>`;
+    if(dealNext.alb && keys.length) dealPrep($("album")); else dealCancel($("album"));
+    dealNext.alb = false;
     document.querySelectorAll(".alb").forEach(b=>b.addEventListener("click",()=>{
       const k=b.dataset.k, a=stats.album[k], [y,m,d]=k.split("-").map(Number);
       say(pick(["cat","dog"]), `${m}がつ ${d}にちの ${motifFor(k).name}の シール（${tierByKey(a.tier).label}）だよ`);
     }));
   }
 
-  $("albPrev").addEventListener("click", ()=>{ albPage--; renderAlbum(); });
-  $("albNext").addEventListener("click", ()=>{ albPage++; renderAlbum(); });
+  $("albPrev").addEventListener("click", ()=>{ albPage--; dealNext.alb = true; renderAlbum(); });
+  $("albNext").addEventListener("click", ()=>{ albPage++; dealNext.alb = true; renderAlbum(); });
+
+  /* ---------- ならんで いる シールの 3D ----------
+     じゅんに めくれる：ずかんを ひらいた とき（シール ちょう ぜんぶ）と、まいにちの シール の ページを かえた とき。
+     シール ちょう は ずかんの いちばん した なので、がめんに はいって きて から めくる。
+     とくべつ シール を みて とじた とき など（renderMs だけ）は めくらない */
+  const dealNext = {ms:false, alb:false};
+  const dealIO = "IntersectionObserver" in window ? new IntersectionObserver(es=>es.forEach(e=>{
+    if(!e.isIntersecting) return;
+    dealIO.unobserve(e.target);
+    e.target.classList.remove("deal-wait"); e.target.classList.add("deal");
+  }), {threshold:.15}) : null;
+  function dealCancel(box){ box.classList.remove("deal", "deal-wait"); if(dealIO) dealIO.unobserve(box); }
+  function dealPrep(box){
+    box.classList.remove("deal", "deal-wait");
+    if(!dealIO || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    [...box.children].forEach((c, i)=>c.style.setProperty("--i", Math.min(i, 14)));
+    void box.offsetWidth;   // おなじ ばしょ で もういちど めくる ため
+    box.classList.add("deal-wait");
+    dealIO.unobserve(box); dealIO.observe(box);
+  }
+  /* なぞると かたむく（まいにちの シール・とくべつ シール・すらすら シール）。
+     マウス は のせて うごかす だけ、ゆび は さわって いる あいだ。スクロール が はじまったら もどす */
+  const TILT_SEL = ".alb, .ms-it.got, .zk.m:not(.sw)";
+  let tiltEl = null;
+  function tiltOff(){
+    if(!tiltEl) return;
+    tiltEl.classList.remove("tilt-on"); tiltEl.style.transform = "";
+    tiltEl = null;
+  }
+  function tiltOn(e){
+    const el = e.target.closest && e.target.closest(TILT_SEL);
+    if(el !== tiltEl) tiltOff();
+    if(!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if(e.pointerType !== "mouse" && e.type === "pointermove" && !e.buttons) return;
+    const r = el.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    const m = el.classList.contains("zk") ? 22 : 16;   // ちいさい すらすら シール は すこし おおきく かたむける
+    tiltEl = el; el.classList.add("tilt-on");
+    el.style.transform = `perspective(${Math.round(Math.max(r.width, r.height) * 4)}px) rotateX(${((.5 - y) * 2 * m).toFixed(1)}deg) rotateY(${((x - .5) * 2 * m).toFixed(1)}deg) scale(1.08)`;
+    el.style.setProperty("--gx", (x * 100).toFixed(0) + "%"); el.style.setProperty("--gy", (y * 100).toFixed(0) + "%");
+  }
+  document.addEventListener("pointerdown", tiltOn, {passive:true});
+  document.addEventListener("pointermove", tiltOn, {passive:true});
+  ["pointerup", "pointercancel"].forEach(t=>document.addEventListener(t, e=>{ if(e.pointerType !== "mouse") tiltOff(); }, {passive:true}));
+  document.addEventListener("pointerout", e=>{ if(tiltEl && !(e.relatedTarget && tiltEl.contains(e.relatedTarget)) && tiltEl.contains(e.target)) tiltOff(); }, {passive:true});
+  window.addEventListener("scroll", ()=>{ if(tiltEl && !tiltEl.matches(":hover")) tiltOff(); }, {passive:true});
   $("gbStamp").addEventListener("click", ()=>{ $("goalBanner").hidden=true; setMode("zukan"); });
   $("gbGo").addEventListener("click", ()=>{ $("goalBanner").hidden=true; });
 
@@ -4999,6 +5061,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     calView = null;   // ずかんを ひらいたら こんげつ から
     renderCal();
     albPage = 0;      // シール ちょう も あたらしい ページ から
+    dealNext.ms = dealNext.alb = true;   // シール ちょう は じゅんに めくれて ならぶ
 
     renderAlbum();
 
