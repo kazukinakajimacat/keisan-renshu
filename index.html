@@ -817,6 +817,7 @@ span.stkw > svg{position:absolute;left:0;top:0;width:100%;height:100%;display:bl
 .alb,.ms-it.got,.zk.m:not(.sw){-webkit-tap-highlight-color:transparent}
 .alb::before,.ms-it.got::before,.zk.m:not(.sw)::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
   background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.55),rgba(255,255,255,.12) 35%,transparent 65%);mix-blend-mode:screen}
+.alb::before,.ms-it.got::before,.zk.m:not(.sw)::before{transition:opacity .6s ease-out}
 .tilt-live{z-index:2}
 .tilt-on::before{opacity:1}
 /* じゅんに めくれる：シール ちょう が がめんに はいって きたら 1まいずつ くるっと（JS の dealPrep が --i を つける） */
@@ -3953,7 +3954,9 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   const TILT_SEL = ".alb, .ms-it.got, .zk.m:not(.sw)";
   let tiltEl = null, tiltRaf = 0, tiltLast = 0;
   const tilts = new Map();   // うごいて いる シール → {rx, ry, s（いま）, vrx, vry, vs（はやさ）, trx, try, ts（めあて）, p（パース）}
-  const TILT_K = 260, TILT_D = 21;   // バネの かたさ と ブレーキ。はなすと すこし だけ ゆれかえして とまる
+  // バネの かたさ（K）と ブレーキ（D）。さわって いる あいだ は かため（ゆびに すっと ついて くる）、
+  // はなした あと は やわらかめ で ゆっくり もどる（かたい ままだと「カチッ」と もどって みえた。2026-12-23）
+  const TILT_HOLD = {k:300, d:26}, TILT_BACK = {k:70, d:13};
   function tiltTo(el, rx, ry, sc, p){
     let st = tilts.get(el);
     if(!st){ st = {rx:0, ry:0, s:1, vrx:0, vry:0, vs:0, p}; tilts.set(el, st); el.classList.add("tilt-live"); }
@@ -3963,9 +3966,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   function tiltStep(now){
     const dt = Math.min(.033, Math.max(0, (now - tiltLast) / 1000)); tiltLast = now;
     for(const [el, st] of tilts){
+      const sp = el === tiltEl ? TILT_HOLD : TILT_BACK;
       for(const [c, v, t] of [["rx","vrx","trx"], ["ry","vry","try"], ["s","vs","ts"]]){
-        st[v] += (TILT_K * (st[t] - st[c]) - TILT_D * st[v]) * dt;
-        st[c] += st[v] * dt;
+        // こまかく わけて けいさん（コマ が おそい たんまつ でも ばたつかない）
+        for(let i = 0; i < 2; i++){ st[v] += (sp.k * (st[t] - st[c]) - sp.d * st[v]) * dt / 2; st[c] += st[v] * dt / 2; }
       }
       const still = Math.abs(st.rx) < .05 && Math.abs(st.ry) < .05 && Math.abs(st.s - 1) < .001 && Math.abs(st.vrx) + Math.abs(st.vry) < .5;
       if(el !== tiltEl && still){   // とまったら 3D を はずす（ウルトラレア の え が ぼやけない ように）
