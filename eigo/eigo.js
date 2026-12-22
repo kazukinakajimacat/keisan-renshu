@@ -3,7 +3,8 @@
    ・かく：アルファベット（おおもじ・こもじ 52もじ）を 4ほん せん の うえで「なぞる → みて かく → みないで かく」。
      かんじ と おなじ く、なぞる は れんしゅう で かぞえず、みて かく・みないで かく を 1かい 1もん と かぞえる（1もじ で 2もん）。
      はんてい は かんじ と おなじ もの（window.WriteJudge）。かきかた が なんとおり か ある もじ は どれ でも よい。
-   ・えいご の こえ は たんまつ の よみあげ（speechSynthesis）。こえ が つかえない ときは「きいて えらぶ」もんだい を ださない。
+   ・こえ は ださない（ひょうじ した とき に よみあげない・「きく」ボタン も ない）。
+     「きいて えらぶ」もんだい と よみあげ（speechSynthesis）は、リスニング を つくる とき の ために のこして あり、LISTEN を true に すると でる。
    ・きょうの もくひょう・シール・なかま・あそぶ じかん・いったん おちつこう は けいさん と おなじ ものを つかう。
    ・こどもに みせる ぶん は ひらがな だけ（えいご の ことば は べつ）。データ は eigo/data.js */
 (function(){
@@ -24,8 +25,9 @@
   const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; };
   const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-  /* ---------- こえ（たんまつ の よみあげ） ---------- */
-  const canSpeak = typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined";
+  /* ---------- こえ（たんまつ の よみあげ）。いまは つかわない（LISTEN） ---------- */
+  const LISTEN = false;
+  const canSpeak = LISTEN && typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined";
   let voice = null;
   function pickVoice(){
     if(!canSpeak) return;
@@ -97,7 +99,7 @@
     const ex = `<span class="eg-wex"><span class="eg-emo">${p.se}</span><b class="eg-w">${esc(p.w)}</b><small>${p.j}</small></span>`;
     if(kind==="scene" && p.s) return {kind, key:"p:"+p.id, tag:"こんな ときは？", q:`<span class="eg-emo eg-mid">${p.se}</span>`, ask:p.s,
       sayText:p.w, choices:shuffle([p, ...phraseOthers(p, 2, "w")]).map(x=>({v:x.id, label:x.w, cls:"eg-phrase"})), ans:p.id, explain:ex, item:p.id};
-    return {kind:"meaning", key:"p:"+p.id, tag:"どういう いみ？", q:`<span class="eg-w eg-big3">${esc(p.w)}</span>`, ask:"どういう いみ かな？", auto:true,
+    return {kind:"meaning", key:"p:"+p.id, tag:"どういう いみ？", q:`<span class="eg-w eg-big3">${esc(p.w)}</span>`, ask:"どういう いみ かな？",
       sayText:p.w, choices:shuffle([p, ...phraseOthers(p, 2, "j")]).map(x=>({v:x.id, label:x.j, cls:"eg-mean"})), ans:p.id, explain:ex, item:p.id};
   }
 
@@ -144,7 +146,6 @@
         <div class="parent"><h3>おうちの方へ</h3><ul class="findings" id="egRFind"></ul></div>
         <button class="next" id="egAgain">もういちど</button>
       </div>`;
-    if(!canSpeak) $("egSay").hidden = true;
 
     let active = false, round = [], cur = null, shownAt = 0, nextTimer = null, recent = [], rid = "", logged = false;
     function markArea(){ top.querySelectorAll("[data-eg]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.eg===area ? "true" : "false")); }
@@ -176,7 +177,7 @@
           q = makeWord(pick(kinds), wpick(WORDS, x=>"w:"+x.w));
         }else{
           const p = wpick(PHRASES, x=>"p:"+x.id);
-          q = makePhrase(canSpeak ? pick(PHRASE_KINDS) : "scene", p);
+          q = makePhrase(pick(PHRASE_KINDS), p);
         }
         if(!recent.includes(q.key) || t > 20){ recent.push(q.key); if(recent.length > 6) recent.shift(); return q; }
       }
@@ -216,12 +217,12 @@
         ch.appendChild(b);
       });
       track();
+      $("egSay").hidden = !q.auto;   // 「きく」は きいて えらぶ もんだい だけ（じぶん で おした とき だけ ながす）
       api.setPets(null, null);
       const w = pick(["cat","dog"]);
       api.say(w, api.mcOn() ? (api.mcLine("questionStart") || q.ask)
-        : q.auto ? (w==="cat" ? "よく きいてね。もういちど きく ときは 「きく」を おすにゃ" : "よく きいてね わん！")
+        : q.auto ? (w==="cat" ? "「きく」を おして よく きいてね" : "「きく」を おして きいてね わん！")
         : (w==="cat" ? "ゆっくりで いいにゃ" : "よく みてね わん"));
-      if(q.auto) speak(q.sayText);
       shownAt = performance.now();
     }
     $("egSay").addEventListener("click", ()=>{ if(cur) speak(cur.sayText); });
@@ -234,7 +235,6 @@
       round.push({kind:q.kind, item:q.item, ok, ms, chosen:v, ans:q.ans});
       api.onAnswered(ok); api.stickerStep(); api.saveStats();
       track();
-      speak(q.sayText);
       const w = pick(["cat","dog"]);
       if(ok){
         api.setPets("happy","happy");
@@ -246,9 +246,8 @@
         api.say(w, api.mcOn() ? (api.mcLine("incorrect") || "おしい！") : (w==="cat" ? "だいじょうぶ だにゃ。こたえを きいて みよう" : "おしい わん！ つぎは できるよ"));
         const pop = $("egPop");
         pop.innerHTML = `<div class="miss-card" role="dialog" aria-modal="true" aria-labelledby="egPopT"><div class="msg ng" id="egPopT">おしい！</div>
-          <div class="explain"><div class="say">こたえは</div>${q.explain}${canSpeak ? `<button type="button" class="eg-say" id="egPopSay"><span aria-hidden="true">🔊</span> きく</button>` : ""}</div>
+          <div class="explain"><div class="say">こたえは</div>${q.explain}</div>
           <button class="next" id="egPopNext">つぎへ</button></div>`;
-        if($("egPopSay")) $("egPopSay").addEventListener("click", ()=>speak(q.sayText));
         $("egPopNext").addEventListener("click", ()=>{ pop.hidden = true; pop.innerHTML = ""; after(); });
         pop.hidden = false;
         $("egPopNext").focus({preventScroll:true});
@@ -271,14 +270,11 @@
       $("egRTitle").textContent = okN===ROUND ? "ぜんもん せいかい！" : "10もん おわったよ！";
       $("egRScore").innerHTML = `<b class="num">${okN}</b> / 10 もん せいかい`;
       const miss = round.filter(r=>!r.ok);
-      $("egRList").innerHTML = miss.length ? `<p class="eg-rnote">もういちど きいて みよう</p>` + [...new Set(miss.map(itemText))].map(t=>
-        `<button type="button" class="kj-ri eg-ri" data-say="${esc(t)}"><b class="eg-let">${esc(t)}</b><small>🔊</small></button>`).join("") : "";
-      $("egRList").querySelectorAll("[data-say]").forEach(b=>b.addEventListener("click", ()=>{
-        const t = b.dataset.say; speak(area==="alpha" ? letterSay(t) : t); }));
+      $("egRList").innerHTML = miss.length ? `<p class="eg-rnote">まちがえた もの</p>` + [...new Set(miss.map(itemText))].map(t=>
+        `<span class="kj-ri eg-ri"><b class="eg-let">${esc(t)}</b></span>`).join("") : "";
       const by = {}; round.forEach(r=>{ const b = by[r.kind] || (by[r.kind] = [0,0]); b[1]++; if(r.ok) b[0]++; });
       const f = [`えいご（${AREAS[area].label}）10問中${okN}問正解。` + Object.entries(by).map(([k,[o,n]])=>`${KIND_NAME[k]} ${o}/${n}`).join("、") + "。"];
       if(miss.length) f.push(`間違えた問題：${miss.map(r=>`${itemText(r)}`).join("、")}。間違えたものは、次から少し多めに出します。`);
-      if(area!=="phrase" && canSpeak) f.push("英語の音声は、この端末の読み上げ機能を使っています（端末によって声が少し違います）。");
       $("egRFind").innerHTML = f.map(x=>`<li>${x}</li>`).join("");
       api.setPets("happy","happy"); api.say("cat", api.mcOn() ? (api.mcLine("finish") || "おつかれさま！") : "えいご おつかれさまにゃ！");
       const avg = round.reduce((a,r)=>a+r.ms, 0) / round.length;
@@ -437,7 +433,6 @@
         : st===0 ? (who==="cat" ? "あかい てん から なぞって みるにゃ" : "うすい もじを なぞろう わん！")
         : st===1 ? (who==="cat" ? "おてほんを よく みて かくにゃ" : "こんどは おてほんを みて かこう わん")
         : (who==="cat" ? "おてほんは かくれたにゃ。かけるかにゃ？" : "みないで かけるかな？ わん"));
-      speak(letterSay(k));
     }
     function finishWrite(){
       w.fin = true; draw();
@@ -519,7 +514,7 @@
       if(!box) return;
       const wr = egStat().wr || {}, done = W_ORDER.filter(k=>(wr[k]||{}).n);
       box.innerHTML = `<h4>えいご</h4>
-        <p>「アルファベット」「たんご」「あいさつ」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。英語の音声は、この端末の読み上げ機能を使います${canSpeak ? "" : "（この端末では使えないため、聞いて選ぶ問題は出ません）"}。</p>
+        <p>「アルファベット」「たんご」「あいさつ」は1回10問の選ぶ問題です。まだ出ていないものや、間違えたものを多めに出します。いまは音声は出しません（聞き取りの練習は、あとで別に作る予定です）。</p>
         <p>「かく」は、アルファベット（大文字・小文字の52文字）を4本線の上で「なぞる→見て書く→見ないで書く」の3回書きます（1回5文字）。まだ書いていない文字を A a B b … の順に出し、そのあとは書いた回数が少ない文字・「おしい」が多い文字を先に出します。なぞる は練習なので数えず、見て書く・見ないで書く の1回を1問として数えます。書き方が何通りかある文字（B・K・M など）は、どれで書いても正解です。</p>
         <p>選ぶ問題も書く練習も、「きょうの もくひょう」・シール・なかま・遊ぶ時間に、ほかのコースと同じように数えます。</p>
         <p>書いたことのある文字：<b class="num">${done.length}</b> / 52${done.length ? `（${done.join(" ")}）` : ""}</p>`;
