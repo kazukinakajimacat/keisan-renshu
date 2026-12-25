@@ -830,6 +830,12 @@ span.stkw > svg{position:absolute;left:0;top:0;width:100%;height:100%;display:bl
 .save-state[data-st="error"]{color:var(--ng)}
 
 /* zukan */
+/* みる ずかん を えらぶ ボタン（えらんだ 1つ だけ だす） */
+.zk-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.zk-pk{font:inherit;font-size:clamp(12px,3.5vw,16px);font-weight:900;line-height:1.3;min-width:0;min-height:52px;padding:6px 2px;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:14px;cursor:pointer;word-break:keep-all;text-wrap:balance}
+.zk-pk[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow);color:#2A2112}
+.zk-pk:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#zukanMain .zk-off{display:none}
 .zk-head{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px 16px}
 .zk-big{font-size:18px;font-weight:900}
 .zk-big b{font-size:32px;color:var(--ok)}
@@ -983,7 +989,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
 @keyframes tilt{0%,100%{transform:rotate(0)}35%{transform:rotate(-7deg)}70%{transform:rotate(5deg)}}
 .bubble{
-  flex:1;min-width:0;position:relative;align-self:center;
+  flex:0 1 auto;min-width:0;position:relative;align-self:center;
   background:var(--surface);border:2px solid var(--line);border-radius:18px;
   padding:10px 14px;font-size:17px;font-weight:700;text-align:center;line-height:1.45;text-wrap:balance;
 }
@@ -992,6 +998,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   content:"";position:absolute;top:calc(50% - 7px);width:12px;height:12px;background:var(--surface);
   border:2px solid var(--line);transform:rotate(45deg);
 }
+.bubble.from-cat{margin-right:auto}   /* なかみ の はば に して、はなして いる こ の すぐ となり に よせる */
+.bubble.from-dog{margin-left:auto}
 .bubble.from-cat::after{left:-7px;border-top:0;border-right:0}
 .bubble.from-dog::after{right:-7px;border-bottom:0;border-left:0}
 .sum-pets{display:flex;justify-content:center;gap:12px}
@@ -1200,34 +1208,44 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   <div id="eigoMain" class="stack" hidden></div>
 
   <div id="zukanMain" class="stack" hidden>
-    <div class="zk-head">
+    <div class="zk-pick" id="zkPick" role="group" aria-label="みる ずかん">
+      <button type="button" class="zk-pk" data-zv="sura" aria-pressed="true">すらすら シール</button>
+      <button type="button" class="zk-pk" data-zv="add" aria-pressed="false">たしざん ずかん</button>
+      <button type="button" class="zk-pk" data-zv="sub" aria-pressed="false">ひきざん ずかん</button>
+      <button type="button" class="zk-pk" data-zv="kanji" aria-pressed="false">かんじ ノート</button>
+      <button type="button" class="zk-pk" data-zv="eigo" aria-pressed="false">えいご ずかん</button>
+      <button type="button" class="zk-pk" data-zv="nakama" aria-pressed="false">なかま ずかん</button>
+      <button type="button" class="zk-pk" data-zv="seal" aria-pressed="false">シール ちょう</button>
+      <button type="button" class="zk-pk" data-zv="month" aria-pressed="false">月別シール ちょう</button>
+    </div>
+    <div class="zk-head" data-zs="sura">
       <div class="zk-big">すらすら シール <b class="num" id="zkTotal">0</b> / <span class="num" id="zkMax">90</span></div>
       <div class="zk-bar"><i id="zkBar"></i><i id="zkBar2" class="b2"></i><i id="zkBar3" class="b3"></i></div>
       <div class="zk-sub">ぴかぴか <b class="num" id="zkPika">0</b>　きらきら <b class="num" id="zkKira">0</b></div>
       <div class="zk-leg"><span><i class="zk m m2 m3 sw"></i>きらきら</span><span><i class="zk m m2 sw"></i>ぴかぴか</span><span><i class="zk m sw"></i>すらすら</span><span><i class="zk d sw"></i>できた</span><span><i class="zk sw"></i>まだ</span></div>
     </div>
-    <section class="zk-panel">
+    <section class="zk-panel" data-zs="add">
       <h3>たしざん ずかん <span class="num" id="zkAddN"></span></h3>
       <div class="zgrid" id="zkAdd"></div>
     </section>
-    <section class="zk-panel">
+    <section class="zk-panel" data-zs="sub">
       <h3>ひきざん ずかん <span class="num" id="zkSubN"></span></h3>
       <div class="zgrid" id="zkSub"></div>
     </section>
-    <section class="zk-panel" id="knZkSec" hidden>
+    <section class="zk-panel" data-zs="kanji" id="knZkSec" hidden>
       <h3>かんじ ノート <span class="num" id="knZkN"></span></h3>
       <div id="knZk"></div>
     </section>
-    <section class="zk-panel" id="egZkSec" hidden>
+    <section class="zk-panel" data-zs="eigo" id="egZkSec" hidden>
       <h3>えいご ずかん <span class="num" id="egZkN"></span></h3>
       <div id="egZk"></div>
     </section>
-    <section class="zk-panel">
+    <section class="zk-panel" data-zs="nakama">
       <h3>なかま ずかん <span id="nkDexCount"></span></h3>
       <button class="mc-entry" id="mcEntry" hidden></button>
       <div class="nkdex" id="nkDex"></div>
     </section>
-    <section class="zk-panel">
+    <section class="zk-panel" data-zs="seal">
       <h3>シール ちょう</h3>
       <div class="ms-h">とくべつ シール <span id="msCount"></span></div>
       <div class="ms-grid" id="msGrid"></div>
@@ -1239,7 +1257,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       </div>
       <div class="album" id="album"></div>
     </section>
-    <section class="zk-panel">
+    <section class="zk-panel" data-zs="month">
+      <h3>月別シール ちょう</h3>
       <div class="cal-nav">
         <button class="cal-b" id="calPrev" aria-label="まえの つき">◀ まえ</button>
         <div class="ct num" id="calTitle"></div>
@@ -3932,7 +3951,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
 
   /* ---------- ならんで いる シールの 3D ----------
      じゅんに めくれる：ずかんを ひらいた とき（シール ちょう ぜんぶ）と、まいにちの シール の ページを かえた とき。
-     シール ちょう は ずかんの いちばん した なので、がめんに はいって きて から めくる。
+     シール ちょう は えらばれる まで かくれて いる ので、がめんに でて きて から めくる。
      とくべつ シール を みて とじた とき など（renderMs だけ）は めくらない */
   const dealNext = {ms:false, alb:false};
   const dealIO = "IntersectionObserver" in window ? new IntersectionObserver(es=>es.forEach(e=>{
@@ -4002,7 +4021,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   ["pointerup", "pointercancel"].forEach(t=>document.addEventListener(t, e=>{ if(e.pointerType !== "mouse") tiltOff(); }, {passive:true}));
   document.addEventListener("pointerout", e=>{ if(tiltEl && !(e.relatedTarget && tiltEl.contains(e.relatedTarget)) && tiltEl.contains(e.target)) tiltOff(); }, {passive:true});
   window.addEventListener("scroll", ()=>{ if(tiltEl && !tiltEl.matches(":hover")) tiltOff(); }, {passive:true});
-  $("gbStamp").addEventListener("click", ()=>{ $("goalBanner").hidden=true; setMode("zukan"); });
+  $("gbStamp").addEventListener("click", ()=>{ $("goalBanner").hidden=true; setMode("zukan"); zkShow("month"); });
   $("gbGo").addEventListener("click", ()=>{ $("goalBanner").hidden=true; });
 
 
@@ -4306,8 +4325,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     ],
     zukan: [
       {who:"cat", el:"#zukanMain .zk-head", text:"はやく ただしく とけた けいさんに シールが つくよ。べつの ひにも できると しんか するにゃ"},
-      {who:"dog", el:()=>$("nkDex").closest("section").querySelector("h3"), text:"そだてた なかまは この したに のるよ わん"},   // ばしょ が たかい ので みだし だけ
-      {who:"cat", el:()=>$("msGrid").closest("section"), text:"もらった シールは ここで みられるにゃ", last:"わかった"}
+      {who:"dog", el:"#zkPick [data-zv=nakama]", text:"そだてた なかまは ここを おすと みられるよ わん"},
+      {who:"cat", el:"#zkPick [data-zv=seal]", text:"もらった シールは ここで みられるにゃ", last:"わかった"}
     ]
   };
   let tourOn = null;   // {key, steps, i}
@@ -5079,8 +5098,15 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
           : e.done ? `${txt} = ${ans}　あと すこしで シールだよ`
           : `${txt} は まだ でて いないよ`);
   }));
+  /* みる ずかん を えらぶ。えらんだ 1つ だけ だして、ほかは かくす（なかみ は ひらいた とき に ぜんぶ つくって ある） */
+  function zkShow(v){
+    document.querySelectorAll("#zukanMain [data-zs]").forEach(e=>e.classList.toggle("zk-off", e.dataset.zs!==v));
+    document.querySelectorAll("#zkPick [data-zv]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.zv===v ? "true" : "false"));
+  }
+  $("zkPick").addEventListener("click", ev=>{ const b = ev.target.closest("[data-zv]"); if(b) zkShow(b.dataset.zv); });
   function renderZukan(){
     KJ.renderZukan($("knZkSec"), $("knZk"), $("knZkN"));
+    $("knZkSec").hidden = false;   // じ が まだ ない とき も、えらんだら「ここに のこるよ」を だす
     EG.renderZukan($("egZkSec"), $("egZk"), $("egZkN"));
     // かず は ぜんぶ（たしざん 225・ひきざん 225）で かぞえる
     const FA = ZK30_ADD.flat(), FS = ZK30_SUB.flat();
@@ -5547,7 +5573,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     else if(kj) KJ.start();
     else if(eg) EG.start();
     else if(h) renderHome();
-    else renderZukan();
+    else { zkShow("sura"); renderZukan(); }   // ずかん は いつも すらすら シール から
     tourKick(m);
   }
   document.querySelectorAll(".md").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.md!==mode) setMode(b.dataset.md); }));
