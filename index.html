@@ -544,7 +544,7 @@ button.oslot:disabled{cursor:default}
 .nk-heya{flex:1 0 100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:16px;font-weight:900;color:var(--ink);background:var(--btn);border:2px solid var(--line);border-radius:14px;box-shadow:0 3px 0 var(--btn-shadow);cursor:pointer;padding:6px 12px}
 .nk-heya:active{transform:translateY(2px);box-shadow:0 1px 0 var(--btn-shadow)}
 .nk-heya svg{flex:none;color:var(--ok)}
-.nk-heya em{font-style:normal;font-size:13px;color:#fff;background:#C8443A;border-radius:999px;padding:1px 10px}
+.nk-heya em{flex:none;white-space:nowrap;font-style:normal;font-size:13px;color:#fff;background:#C8443A;border-radius:999px;padding:1px 10px}
 #nkMPic:empty{display:none}
 .heya-box{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .heya-box button{width:100%;min-height:64px;display:flex;align-items:center;gap:12px;padding:6px 12px;font:inherit;font-size:16px;font-weight:900;line-height:1.4;text-align:left;color:var(--ink);background:var(--btn);border:2px solid var(--line);border-radius:14px;cursor:pointer}
@@ -1146,7 +1146,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       <div class="nk-bar" aria-hidden="true"><i id="nkBar"></i></div>
       <div class="nk-mood" id="nkMood"></div>
     </div>
-    <button type="button" class="nk-heya" id="nkHeya"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9.5h13.6V11h2.7zm-2.2 17.5v-6.3a2.2 2.2 0 0 1 4.4 0v6.3z" fill="currentColor"/></svg><span>おへやに いく</span><em id="nkHeyaNew" hidden>おてがみ</em></button>
+    <button type="button" class="nk-heya" id="nkHeya"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9.5h13.6V11h2.7zm-2.2 17.5v-6.3a2.2 2.2 0 0 1 4.4 0v6.3z" fill="currentColor"/></svg><span>ひとやすみごやに いく</span><em id="nkHeyaNew" hidden>おてがみ</em></button>
   </div>
     <div class="tiles" role="group" aria-label="コース">
       <button class="md tile" data-md="drill" id="md-drill"><span class="ti ti-drill">1+2</span><b>いろいろ もんだい</b></button>
@@ -4182,7 +4182,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   }
   function nkDisplayName(c){ return c.name || nkSp(c.id).name; }
   let nkCheerTimer = null;
-  /* なかまの へや：ホームの なかまカード から はいる。うごきと えは heya/index.html に まかせて、いまの ようすだけ わたす */
+  /* ひとやすみごや（なかまの へや）：ホームの なかまカード から はいる。うごきと えは heya/index.html に まかせて、いまの ようすだけ わたす */
   // きろくは nkDexSync で うしろに もどる ことが あるので、ならびでは なく ひづけ（at）で えらぶ
   const heyaDex = () => [...((stats.nk || {}).dex || [])].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
   const heyaLetter = () => heyaDex().filter(e => e.result === "iede").pop() || null;
@@ -4232,7 +4232,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   const heyaSend = more => { const f = heyaFrame(); if(f && f.dataset.ok) f.contentWindow.postMessage({...heyaState(), ...more}, "*"); };
   function heyaOpen(){
     if(heyaFrame()){ heyaSend(); return; }
-    const f = document.createElement("iframe"); f.className = "heya"; f.title = "なかまの へや"; f.src = "heya/index.html"; $("heyaMain").append(f);
+    const f = document.createElement("iframe"); f.className = "heya"; f.title = "ひとやすみごや"; f.src = "heya/index.html"; $("heyaMain").append(f);
   }
   window.addEventListener("message", e => {
     const f = heyaFrame(), d = e.data; if(!f || e.source !== f.contentWindow || !d) return;
@@ -4258,7 +4258,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       $("nkImg").hidden = true; $("nkStage").hidden = true; $("nkBar").parentElement.hidden = true;
       $("nkName").textContent = "つぎの たまご";
       $("nkNext").textContent = nkNextEggText().replace(/^あした .*/, "あした とどくよ").replace("つぎの たまごは ", "");
-      $("nkMood").textContent = heyaUnread() ? "おへやに おてがみが おいてあるよ" : "それまで もくひょうを クリアして まっててね"; $("nkMood").className = "nk-mood";
+      $("nkMood").textContent = heyaUnread() ? "こやに おてがみが おいてあるよ" : "それまで もくひょうを クリアして まっててね"; $("nkMood").className = "nk-mood";
       return;
     }
     const v = nkGuest();
