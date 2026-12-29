@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>なかまの へや</title>
+<style>
+:root{--bg:#EEF5F7;--card:#fff;--soft:#F7FAFB;--ink:#243247;--sub:#536278;--line:#D7E1E7;--line2:#B7C6D0;--blue:#2589C9;--blue2:#17669F;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#17222C;--card:#22313D;--soft:#1D2B35;--ink:#F4F8FB;--sub:#BDCBD5;--line:#425664;--line2:#607483;--blue:#57B7EC;--blue2:#8AD5F5;--on:#17222C}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif;font-weight:700;line-height:1.6;letter-spacing:.035em}
+main{max-width:640px;margin:0 auto;padding:14px 12px 32px}
+h1{font-size:20px;font-weight:800;margin:0 0 10px;text-align:center}
+
+/* へや：中の位置と大きさは、ぜんぶ へやの はばに たいする わりあい */
+.room{position:relative;aspect-ratio:1;isolation:isolate;container-type:inline-size}
+.room>*{position:absolute;pointer-events:none;user-select:none}
+.win{left:10.6%;top:25.4%;width:19.4%;opacity:0;transition:opacity 1.2s}
+.win.on{opacity:1}
+.full{inset:0;width:100%;height:100%}
+.tint{mix-blend-mode:multiply;opacity:0;transition:opacity 1.2s}
+.tint.on{opacity:1}
+.hand{transition:transform .7s ease-out}
+.shade{height:3.6%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(100,62,36,.42),rgba(100,62,36,0))}
+.shade.wide{height:5.4%;background:radial-gradient(closest-side,rgba(100,62,36,.62) 55%,rgba(100,62,36,0))}
+.naka{width:30.2%;aspect-ratio:260/310;transform-origin:50% 100%}
+.naka .hop,.naka .nk{display:block;width:100%;transform-origin:50% 99%}
+.naka .nk{aspect-ratio:260/310;overflow:hidden}
+.naka .nk img{display:block;width:500%;max-width:none;transform-origin:0 0}
+.naka.iki .nk{animation:iki 3.4s ease-in-out infinite}
+.naka.neru .nk{filter:drop-shadow(0 .5cqw .5cqw rgba(100,62,36,.42))}
+.naka.futon .nk{animation:futon 5.2s ease-in-out infinite}
+/* よる：へやだけ くらくして、なかまと ふとんは よるの いろの まえに だす（かぶせると うすく みえる） */
+.naka{transition:filter 1.2s}
+.night .naka{z-index:1;filter:brightness(.88) saturate(1.08)}
+.evening .naka{z-index:1;filter:sepia(.14) brightness(.98)}
+.night .zz,.night .fuki,.evening .zz,.evening .fuki{z-index:2}
+.night .zz{color:#EEF1FF}
+@keyframes futon{50%{transform:scale(1.004,1.008)}}
+.naka.neru .nk{animation:iki 5.2s ease-in-out infinite}
+.naka.yura .nk{animation:yura 4.4s ease-in-out infinite}
+.naka.koku .nk{animation:koku 3.8s ease-in-out infinite}
+.naka.koro .nk{animation:koro 2.6s ease-in-out infinite}
+@keyframes iki{50%{transform:scale(1.008,1.024)}}
+@keyframes yura{25%{transform:rotate(-1.6deg)}75%{transform:rotate(1.6deg)}}
+@keyframes koku{0%,45%{transform:none}70%{transform:rotate(-4deg) scaleY(.975)}78%{transform:rotate(-4deg) scaleY(.975)}88%{transform:rotate(1deg)}}
+@keyframes koro{0%,50%,100%{transform:none}58%{transform:rotate(-9deg)}68%{transform:rotate(8deg)}78%{transform:rotate(-6deg)}88%{transform:rotate(3deg)}}
+/* ふきだし：しろい かみに、もじは 1つだけ */
+.fuki{transform:translate(-50%,-100%) scale(0);transform-origin:50% 118%;min-width:10.5cqw;padding:.6cqw 2cqw;border:.5cqw solid #8A5A3A;border-radius:4cqw;background:#fff;color:#243247;font-size:5.6cqw;line-height:1.2;text-align:center;font-weight:800;letter-spacing:0;transition:transform .22s ease-out}
+.fuki:after{content:"";position:absolute;left:50%;bottom:-1.35cqw;width:2cqw;height:2cqw;background:#fff;border:solid #8A5A3A;border-width:0 .5cqw .5cqw 0;transform:translateX(-50%) rotate(45deg)}
+.fuki.yoko{transform-origin:-20% 60%}.fuki.yoko:after{left:-.1cqw;bottom:auto;top:50%;transform:translate(-50%,-50%) rotate(135deg)}
+.fuki.on{transform:translate(-50%,-100%) scale(1)}
+.zz{color:#5B6FB5;font-size:5cqw;font-weight:800;line-height:1;opacity:0}
+.zz.on{animation:zz 3.6s linear infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.9}75%{opacity:.8}100%{opacity:0;transform:translate(3cqw,-11cqw) scale(1.25)}}
+
+.now{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px 16px;margin-top:12px;text-align:center}
+.now b{display:block;font-size:24px;font-weight:800;line-height:1.4}
+.now p{margin:2px 0 0;font-size:16px;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.now p.hint{font-size:15px;color:var(--sub)}.now p.hint:empty{display:none}
+
+/* いえで：なかまは いない。よるも まっくらに しない。てがみは つくえ → よんだら ほんだなの ひきだし（むかしの ぶんも ぜんぶ はいって いる） */
+.gone .naka,.gone .shade,.gone .zz,.yomi .naka,.yomi .shade,.yomi .zz,.yomi .fuki{visibility:hidden}
+.gone .tint.on{opacity:.45}
+.room>.tegami{pointer-events:auto;min-height:0;padding:0;border:0;border-radius:3cqw;background:none;box-shadow:none;transform:translate(-50%,-100%)}
+.room>.tegami[hidden],.room>.fuki[hidden]{display:none}
+.tegami:before{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.tegami:active{transform:translate(-50%,-100%) scale(.96)}
+.tegami img{display:block;width:100%}
+#p-shelf2{opacity:0;transition:opacity .28s}
+.open #p-shelf2{opacity:1}
+.room>.hiki{pointer-events:auto;min-height:0;padding:0;border:0;border-radius:2cqw;background:none;box-shadow:none}
+.room>.hiki:active{transform:none}
+.hiki:before{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.tegami.new img{animation:pyon 3.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes pyon{0%,70%,100%{transform:none}78%{transform:translateY(-7%) rotate(-2deg)}86%{transform:none}92%{transform:translateY(-3%) rotate(1deg)}}
+dialog{width:calc(100% - 32px);max-width:420px;max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:24px;padding:20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+dialog::backdrop{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+dialog img{display:block;width:min(100%,250px);margin:8px auto 14px}
+dialog h2{margin:0;font-size:21px;font-weight:800;line-height:1.4;outline:none}
+dialog p{margin:10px 0 0;font-size:16px;line-height:1.8;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+dialog p span{display:block;text-wrap:balance}
+#box ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+#box li button{margin:0;min-height:64px;display:flex;align-items:center;gap:12px;padding:6px 12px;text-align:left;background:var(--card);border-color:var(--line2);color:var(--ink);font-size:16px;line-height:1.4}
+#box li img{width:64px;margin:0;flex:none}
+#box li small{display:block;font-size:13px;font-weight:700;color:var(--sub)}
+dialog button{margin-top:18px;min-height:52px;font-size:17px;font-weight:800;background:var(--blue2);border-color:var(--blue2);color:var(--on)}
+
+.try{margin-top:28px;background:var(--soft);border:2px dashed var(--line2);border-radius:18px;padding:14px 16px;font-weight:600;letter-spacing:0}
+.try h2{font-size:15px;margin:0}
+.try>p{margin:2px 0 12px;font-size:13px;color:var(--sub)}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+button,select{font:inherit;letter-spacing:0;min-height:44px;border-radius:14px;border:2px solid var(--line2);background:var(--card);color:var(--ink);font-size:14px;padding:0 6px;width:100%}
+button{cursor:pointer;box-shadow:0 4px 0 rgba(32,66,90,.08)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(32,66,90,.08)}
+button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue2);color:var(--on)}
+:focus-visible{outline:4px solid #F6B51D;outline-offset:2px}
+label{display:block;font-size:13px;margin-top:14px}
+input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var(--blue)}
+.acts{grid-template-columns:repeat(3,1fr);margin:0 0 16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media (prefers-reduced-motion:reduce){.naka .nk,.zz.on,.tegami img{animation:none!important}.win,.tint,.hand,.naka{transition:none}}
+
+/* アプリの中：色と字はアプリに合わせ、確認用の操作は出さない */
+:root{--bg:#EDF2F6;--card:#FFFFFF;--ink:#1D2935;--sub:#5E6D7B;--line:#D5DEE6}
+@media (prefers-color-scheme:dark){:root{--bg:#121A21;--card:#1B252F;--ink:#E7EEF4;--sub:#9AABBA;--line:#2C3A47}}
+body{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
+main{max-width:none;padding:0 0 4px}
+h1{font-size:19px;margin:0 0 6px}
+.try,#letter,#box{display:none}
+@media (orientation:landscape) and (max-height:420px){                      /* スマホの よこむき（わくの たかさは アプリが きめる） */
+main{display:grid;grid-template-columns:100vh minmax(0,1fr);gap:16px;align-items:center;height:100vh;padding:0}
+h1{display:none}.room{width:100vh}.now{margin:0}
+}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+</head>
+<body>
+<main>
+  <h1>なかまの へや</h1>
+  <div class="room" id="room"></div>
+  <div class="now"><b id="time"></b><p id="say"></p><p id="hint" class="hint"></p></div>
+
+  <section class="try" aria-label="確認用の操作">
+    <h2>確認用の操作</h2>
+    <p>試作だけのもので、アプリの画面には入れません。</p>
+    <div class="slots" id="slots"></div>
+    <label>時刻を動かす<input type="range" id="range" min="0" max="1439" step="1"></label>
+    <div class="two">
+      <label>仲間<select id="who"></select></label>
+      <label>育ち<select id="stage"></select></label>
+    </div>
+    <label style="margin-bottom:6px">動きを見る</label>
+    <div class="slots acts" id="acts"></div>
+    <button id="real">今の時刻にもどす</button>
+    <label style="margin-bottom:6px">おやすみと家出</label>
+    <div class="slots acts" id="rests"></div>
+    <label style="margin-bottom:0">引き出しの手紙<select id="past"><option value="0">0通</option><option value="1">1通</option><option value="3" selected>3通</option><option value="12">12通</option></select></label>
+  </section>
+  <dialog id="letter" aria-labelledby="ltTitle"><img id="ltPic" alt=""><h2 id="ltTitle" tabindex="-1"></h2><p id="ltText"></p><button id="ltClose">また あおうね</button></dialog>
+  <dialog id="box" aria-labelledby="bxTitle"><h2 id="bxTitle" tabindex="-1">おてがみの ひきだし</h2><p id="bxNote"></p><ul id="bxList"></ul><button id="bxClose">とじる</button></dialog>
+</main>
+<script>/*CLOCK>*/
+/*
+  とけい（アナログ時計）の 共通パーツ
+  ------------------------------------------------------------
+  ・ClockMath … 時刻の計算（0〜719分に変換してから計算する）
+  ・clockSVG  … 時計の絵（表示だけ）
+  ・Clock     … 針を動かせる時計（ドラッグ＋ボタン）
+  ブラウザでは window.ClockMath / window.clockSVG / window.Clock、
+  node（テスト）では require("./clock.js") で ClockMath を使う
+*/
+(function(root){
+  "use strict";
+
+  /* ---------- 時刻の計算 ---------- */
+  const ClockMath = {
+    // 12時間表記の 時刻 → 0〜719分（12時は0として扱う）
+    toTotal(h, m){ return ((h % 12) * 60 + m + 720) % 720; },
+    // 0〜719分 → 時刻（0時相当は 12時と表示する）
+    fromTotal(t){ t = ((t % 720) + 720) % 720; const h = Math.floor(t / 60); return { h: h === 0 ? 12 : h, m: t % 60 }; },
+    add(h, m, delta){ return ClockMath.fromTotal(ClockMath.toTotal(h, m) + delta); },
+    // 短針：時だけでなく 分に合わせて 進む
+    hourAngle(h, m){ return (h % 12) * 30 + m * 0.5; },
+    minuteAngle(m){ return m * 6; },
+    same(a, b){ return ClockMath.toTotal(a.h, a.m) === ClockMath.toTotal(b.h, b.m); },
+    // ひょうじ：「3じ」「3じ30ぷん」（ぷん／ふん の よみわけ）
+    fmt(h, m){ return m === 0 ? `${h}じ` : `${h}じ${m}${ClockMath.funLabel(m)}`; },
+    funLabel(m){ const d = m % 10; return (m === 0 || [1,3,4,6,8].includes(d) || d === 0) ? "ぷん" : "ふん"; }
+  };
+
+  /* ---------- 1日の 時間帯（なかまの 絵を 切りかえる） ----------
+     端末の ローカル時刻を 分単位で 判定する。各区間は 終わりの 分の 59秒までを ふくむ
+       6:00〜 9:00 朝寝起き ／ 9:01〜17:00 日中 ／ 17:01〜19:00 お風呂
+      19:01〜21:00 眠い    ／ 21:01〜 5:59 布団で 寝ている（日付を またぐ） */
+  const TimeSlot = {
+    of(h, m){
+      const t = h * 60 + m;
+      if(t >= 360 && t <= 540) return "morning";
+      if(t >= 541 && t <= 1020) return "day";
+      if(t >= 1021 && t <= 1140) return "bath";
+      if(t >= 1141 && t <= 1260) return "sleepy";
+      return "night";
+    },
+    now(d){ d = d || new Date(); return TimeSlot.of(d.getHours(), d.getMinutes()); }
+  };
+
+  /* ---------- 時計の絵 ---------- */
+  // 数字は 1〜12 を すべて表示。短針は太く短い・長針は細く長い・中心に丸
+  function clockSVG(h, m, opt){
+    opt = opt || {};
+    const size = opt.size || 240, cls = opt.cls || "";
+    const ha = ClockMath.hourAngle(h, m), ma = ClockMath.minuteAngle(m);
+    let ticks = "", nums = "";
+    for(let i = 0; i < 60; i++){
+      const big = i % 5 === 0, a = i * 6 * Math.PI / 180, r1 = big ? 84 : 88, r2 = 93;
+      ticks += `<line x1="${(100 + r1 * Math.sin(a)).toFixed(2)}" y1="${(100 - r1 * Math.cos(a)).toFixed(2)}" x2="${(100 + r2 * Math.sin(a)).toFixed(2)}" y2="${(100 - r2 * Math.cos(a)).toFixed(2)}" class="ck-tick${big ? " big" : ""}"/>`;
+    }
+    for(let n = 1; n <= 12; n++){
+      const a = n * 30 * Math.PI / 180, r = 70;
+      nums += `<text x="${(100 + r * Math.sin(a)).toFixed(2)}" y="${(100 - r * Math.cos(a)).toFixed(2)}" class="ck-num">${n}</text>`;
+    }
+    return `<svg class="ck ${cls}" viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="${ClockMath.fmt(h, m)}">
+      <circle cx="100" cy="100" r="96" class="ck-face"/>${ticks}${nums}
+      <g class="ck-hand-h" transform="rotate(${ha} 100 100)"><line x1="100" y1="112" x2="100" y2="52" /></g>
+      <g class="ck-hand-m" transform="rotate(${ma} 100 100)"><line x1="100" y1="116" x2="100" y2="22" /></g>
+      <circle cx="100" cy="100" r="7" class="ck-pin"/></svg>`;
+  }
+
+  /* ---------- 針を動かせる時計 ---------- */
+  // step：長針が とまる きざみ（分）。onChange({h,m}) で 変わるたびに しらせる
+  function Clock(el, opt){
+    opt = opt || {};
+    this.el = el; this.step = opt.step || 10; this.size = opt.size || 260;
+    this.h = opt.h || 12; this.m = opt.m || 0; this.onChange = opt.onChange || function(){};
+    this.render();
+    const svgPoint = ev => {
+      const r = this.el.querySelector("svg").getBoundingClientRect();
+      return { x: (ev.clientX - r.left) / r.width * 200 - 100, y: (ev.clientY - r.top) / r.height * 200 - 100 };
+    };
+    const angleOf = p => (Math.atan2(p.x, -p.y) * 180 / Math.PI + 360) % 360;
+    const diff = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+    let drag = null;
+    el.addEventListener("pointerdown", ev => {
+      const p = svgPoint(ev), dist = Math.hypot(p.x, p.y);
+      if(dist > 100) return;
+      const a = angleOf(p);
+      // ちかい 針を つかむ（近さが おなじなら 中心から の きょりで えらぶ）
+      const dh = diff(a, ClockMath.hourAngle(this.h, this.m)), dm = diff(a, ClockMath.minuteAngle(this.m));
+      drag = (dh + (dist > 60 ? 25 : 0)) < (dm + (dist < 55 ? 25 : 0)) ? "h" : "m";
+      el.setPointerCapture(ev.pointerId); ev.preventDefault();
+      this.dragTo(drag, a);
+    });
+    el.addEventListener("pointermove", ev => { if(drag) this.dragTo(drag, angleOf(svgPoint(ev))); });
+    const end = () => { drag = null; };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  }
+  Clock.prototype.dragTo = function(which, a){
+    if(which === "m"){
+      let m = Math.round(a / 6 / this.step) * this.step % 60;
+      // 12を こえたら 時も すすむ／もどる（ほんものの 時計と おなじ）
+      if(this.m >= 45 && m <= 15 && m !== this.m) this.h = this.h % 12 + 1;
+      else if(this.m <= 15 && m >= 45 && m !== this.m) this.h = (this.h + 10) % 12 + 1;
+      this.set(this.h, m);
+    }else{
+      // 短針は 分の ぶんだけ 先に すすんで いるので、その ぶんを ひいてから 時を きめる
+      let h = Math.round(((a - this.m * 0.5) + 360) % 360 / 30) % 12; if(h === 0) h = 12;
+      this.set(h, this.m);
+    }
+  };
+  Clock.prototype.set = function(h, m){
+    if(h === this.h && m === this.m && this.el.firstChild) return;
+    this.h = h; this.m = m; this.render(); this.onChange({ h, m });
+  };
+  Clock.prototype.addHour = function(d){ const t = ClockMath.add(this.h, this.m, d * 60); this.set(t.h, t.m); };
+  Clock.prototype.addMinute = function(d){ const t = ClockMath.add(this.h, this.m, d * this.step); this.set(t.h, t.m); };
+  Clock.prototype.render = function(){ this.el.innerHTML = clockSVG(this.h, this.m, { size: this.size, cls: "ck-live" }); };
+
+  /* ---------- ドラムロール（上下に スワイプして えらぶ） ---------- */
+  // values：えらべる かず。まわりつづける ように 同じ ならびを くりかえして ならべる
+  function Wheel(el, opt){
+    this.el = el; this.values = opt.values; this.fmt = opt.format || (v => String(v));
+    this.onChange = opt.onChange || function(){}; this.itemH = opt.itemH || 46;
+    const n = this.values.length; this.reps = Math.max(5, Math.ceil(60 / n)); if(this.reps % 2 === 0) this.reps++;
+    let html = "";
+    for(let r = 0; r < this.reps; r++) this.values.forEach((v, i) => { html += `<div class="wh-item" data-i="${r * n + i}">${this.fmt(v)}</div>`; });
+    el.classList.add("wh"); el.style.setProperty("--wh", this.itemH + "px");
+    el.innerHTML = `<div class="wh-scroll" tabindex="0">${`<div class="wh-pad"></div>`}${html}<div class="wh-pad"></div></div><div class="wh-band" aria-hidden="true"></div>`;
+    this.sc = el.querySelector(".wh-scroll"); this.items = [...el.querySelectorAll(".wh-item")];
+    this.idx = -1;
+    this.setValue(opt.value != null ? opt.value : this.values[0], false);
+    let t = null;
+    this.sc.addEventListener("scroll", () => { this.mark(); clearTimeout(t); t = setTimeout(() => this.settle(), 110); }, { passive: true });
+    this.items.forEach(it => it.addEventListener("click", () => this.scrollToIndex(+it.dataset.i, true)));
+    // ↑↓：キーボードは すぐ うごかす（なめらかに うごかすと、つづけて おした とき に とちゅうで もどされる ことが ある）
+    this.sc.addEventListener("keydown", e => {
+      if(e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      this.scrollToIndex(this.idx + (e.key === "ArrowUp" ? -1 : 1), false);
+    });
+  }
+  Wheel.prototype.centerIndex = function(){ return Math.round(this.sc.scrollTop / this.itemH); };
+  Wheel.prototype.mark = function(){
+    if(!this.el.isConnected) return;   // つぎの もんだいに かわった あとの ふるい ドラムは なにも しない
+    const c = this.centerIndex();
+    if(c === this.idx) return;
+    this.items.forEach((it, i) => it.classList.toggle("on", i === c));
+    this.idx = c;
+    this.value = this.values[((c % this.values.length) + this.values.length) % this.values.length];
+    this.onChange(this.value);
+  };
+  Wheel.prototype.scrollToIndex = function(i, smooth){
+    i = Math.max(0, Math.min(this.items.length - 1, i));
+    this.sc.scrollTo({ top: i * this.itemH, behavior: smooth ? "smooth" : "auto" });
+    if(!smooth) this.mark();
+  };
+  // はしに ちかづいたら まんなかの おなじ かずへ こっそり もどす（ずっと まわせる）
+  Wheel.prototype.settle = function(){
+    if(!this.el.isConnected) return;
+    const n = this.values.length, c = this.centerIndex(), mid = Math.floor(this.reps / 2) * n + (c % n);
+    if(Math.abs(c - mid) >= n * 2) this.scrollToIndex(mid, false);
+    else if(Math.abs(this.sc.scrollTop - c * this.itemH) > 1) this.scrollToIndex(c, true);
+  };
+  Wheel.prototype.setValue = function(v, smooth){
+    const n = this.values.length, k = Math.max(0, this.values.indexOf(v));
+    this.scrollToIndex(Math.floor(this.reps / 2) * n + k, smooth);
+  };
+
+  root.ClockMath = ClockMath; root.TimeSlot = TimeSlot; root.clockSVG = clockSVG; root.Clock = Clock; root.Wheel = Wheel;
+  if(typeof module !== "undefined" && module.exports) module.exports = { ClockMath, TimeSlot };
+})(typeof window !== "undefined" ? window : globalThis);
+
+/*<CLOCK*/</script>
+<script>/*LAYOUT>*/
+window.ROOM={"parts": [{"n": "rug", "x": 14.673046251993622, "y": 56.77830940988836, "w": 69.2982456140351}, {"n": "clock", "x": 31.419457735247207, "y": 15.869218500797446, "w": 13.476874003189792}, {"n": "frame_s", "x": 53.2695374800638, "y": 22.647527910685806, "w": 11.64274322169059}, {"n": "frame_l", "x": 65.07177033492823, "y": 17.942583732057415, "w": 15.94896331738437}, {"n": "frame_o", "x": 81.0207336523126, "y": 26.87400318979266, "w": 11.562998405103668}, {"n": "shelf", "x": 38.995215311004785, "y": 29.106858054226475, "w": 22.966507177033492}, {"n": "desk", "x": 58.452950558213715, "y": 43.0622009569378, "w": 24.322169059011163}, {"n": "chair", "x": 77.99043062200957, "y": 42.503987240829346, "w": 16.347687400318982}], "face": [475.86122047244095, 330.36122047244095, 55.86909448818898, -2.356299212598425, 59.79625984251969], "head": {"sarara": {"baby": 0.458, "young": 0.771, "egg": 0.371, "adult": 0.8, "child": 0.619, "elder": 0.719}, "fuwarin": {"baby": 0.426, "young": 0.781, "egg": 0.368, "adult": 0.848, "child": 0.561, "elder": 0.823}, "yurari": {"baby": 0.423, "young": 0.806, "egg": 0.365, "adult": 0.835, "child": 0.606, "elder": 0.845}, "popura": {"baby": 0.429, "young": 0.852, "egg": 0.342, "adult": 0.9, "child": 0.606, "elder": 0.819}, "hotarubi": {"baby": 0.342, "young": 0.706, "egg": 0.371, "adult": 0.726, "child": 0.561, "elder": 0.697}, "kururu": {"baby": 0.452, "young": 0.81, "egg": 0.371, "adult": 0.806, "child": 0.639, "elder": 0.748}, "komugi": {"baby": 0.429, "young": 0.81, "egg": 0.368, "adult": 0.855, "child": 0.619, "elder": 0.81}, "shizuku": {"baby": 0.429, "young": 0.813, "egg": 0.368, "adult": 0.858, "child": 0.639, "elder": 0.781}, "tomoshi": {"baby": 0.452, "young": 0.674, "egg": 0.368, "adult": 0.748, "child": 0.555, "elder": 0.719}, "gorosuke": {"baby": 0.403, "young": 0.635, "egg": 0.368, "adult": 0.681, "child": 0.506, "elder": 0.642}, "sangorou": {"baby": 0.432, "young": 0.681, "egg": 0.371, "adult": 0.71, "child": 0.565, "elder": 0.632}, "sunamaru": {"baby": 0.445, "young": 0.748, "egg": 0.371, "adult": 0.729, "child": 0.584, "elder": 0.687}}, "more": {"komugi/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "nap": 2, "zoom": {"t_night": 1.595}, "futon": 1}, "komugi/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "komugi/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.384}, "futon": 1}, "komugi/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.504}, "futon": 1}, "komugi/elder": {"walk": 4, "window": 1, "read": 1, "zoom": {"window": 1.011, "t_night": 1.555}, "nap": 2, "futon": 1}, "sunamaru/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "nap": 2, "zoom": {"read": 1.037, "t_night": 1.661}, "futon": 1}, "sunamaru/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.369}, "futon": 1}, "sunamaru/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.495}, "futon": 1}, "sunamaru/young": {"walk": 4, "window": 1, "read": 1, "zoom": {"read": 1.13, "t_night": 1.55}, "nap": 2, "futon": 1}, "sunamaru/elder": {"walk": 4, "window": 1, "read": 1, "zoom": {"t_night": 1.619}, "nap": 2, "futon": 1}, "popura/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "nap": 2, "zoom": {"t_night": 1.661}, "futon": 1}, "popura/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "popura/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.384}, "futon": 1}, "popura/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.55}, "futon": 1}, "popura/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.619}, "futon": 1}, "fuwarin/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "zoom": {"walk": 1.084, "jump": 1.054, "doze": 1.131, "read": 1.054, "t_night": 1.661}, "nap": 2, "futon": 1}, "fuwarin/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "fuwarin/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.384}, "futon": 1}, "fuwarin/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"read": 1.038, "t_night": 1.55}, "futon": 1}, "fuwarin/elder": {"walk": 4, "window": 1, "read": 1, "zoom": {"read": 1.081, "t_night": 1.619}, "nap": 2, "futon": 1}, "gorosuke/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "zoom": {"walk": 1.064, "jump": 1.179, "doze": 1.012, "t_night": 1.661}, "nap": 2, "futon": 1}, "gorosuke/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "gorosuke/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.384}, "futon": 1}, "gorosuke/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.55}, "futon": 1}, "gorosuke/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.619}, "futon": 1}, "hotarubi/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "zoom": {"walk": 1.068, "jump": 1.013, "doze": 1.139, "read": 1.115, "t_night": 1.362}, "nap": 2, "futon": 1}, "hotarubi/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "hotarubi/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "zoom": {"t_night": 1.301}, "nap": 2, "futon": 1}, "hotarubi/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.318}, "futon": 1}, "hotarubi/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.36}, "futon": 1}, "kururu/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "nap": 2, "zoom": {"t_night": 1.412}, "futon": 1}, "kururu/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "kururu/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.301}, "futon": 1}, "kururu/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.302}, "futon": 1}, "kururu/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.409}, "futon": 1}, "sangorou/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "zoom": {"jump": 1.05, "t_night": 1.428}, "nap": 2, "futon": 1}, "sangorou/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "sangorou/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.384}, "futon": 1}, "sangorou/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.364}, "futon": 1}, "sangorou/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.409}, "futon": 1}, "sarara/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "zoom": {"jump": 1.063, "t_night": 1.379}, "nap": 2, "futon": 1}, "sarara/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "sarara/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.315}, "futon": 1}, "sarara/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.333}, "futon": 1}, "sarara/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.377}, "futon": 1}, "shizuku/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "nap": 2, "zoom": {"t_night": 1.661}, "futon": 1}, "shizuku/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "shizuku/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.384}, "futon": 1}, "shizuku/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.55}, "futon": 1}, "shizuku/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.619}, "futon": 1}, "tomoshi/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "zoom": {"jump": 1.042, "t_night": 1.661}, "nap": 2, "futon": 1}, "tomoshi/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.19}, "futon": 1}, "tomoshi/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.384}, "futon": 1}, "tomoshi/young": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.55}, "futon": 1}, "tomoshi/elder": {"walk": 4, "window": 1, "read": 1, "nap": 2, "zoom": {"t_night": 1.619}, "futon": 1}, "yurari/adult": {"walk": 4, "jump": 4, "doze": 4, "read": 1, "window": 1, "zoom": {"walk": 1.132, "jump": 1.143, "doze": 1.145, "t_night": 1.661}, "nap": 2, "futon": 1}, "yurari/baby": {"walk": 4, "push": 4, "window": 1, "nap": 2, "zoom": {"t_bath": 1.15, "t_night": 1.357}, "futon": 1}, "yurari/child": {"walk": 4, "window": 1, "read": 1, "push": 2, "nap": 2, "zoom": {"t_night": 1.523}, "futon": 1}, "yurari/young": {"walk": 4, "window": 1, "read": 1, "zoom": {"walk": 1.024, "t_night": 1.55}, "nap": 2, "futon": 1}, "yurari/elder": {"walk": 4, "window": 1, "read": 1, "zoom": {"read": 1.029, "t_night": 1.619}, "nap": 2, "futon": 1}}, "hiki": [41.95, 47.81, 12.71, 5.39]};
+/*<LAYOUT*/
+window.PACK={"fuwarin_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"fuwarin_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"fuwarin_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"fuwarin_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"fuwarin_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"fuwarin_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"gorosuke_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"gorosuke_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"gorosuke_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"gorosuke_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"gorosuke_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"gorosuke_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"hotarubi_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"hotarubi_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"hotarubi_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"hotarubi_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"hotarubi_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"hotarubi_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"komugi_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"komugi_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"komugi_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"komugi_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"komugi_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"komugi_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"kururu_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"kururu_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"kururu_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"kururu_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"kururu_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"kururu_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"popura_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"popura_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"popura_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"popura_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"popura_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"popura_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sangorou_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sangorou_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sangorou_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sangorou_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"sangorou_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sangorou_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sarara_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sarara_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sarara_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sarara_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"sarara_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sarara_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"shizuku_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"shizuku_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"shizuku_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"shizuku_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"shizuku_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"shizuku_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sunamaru_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sunamaru_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sunamaru_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sunamaru_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"sunamaru_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"sunamaru_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"tomoshi_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"tomoshi_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"tomoshi_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"tomoshi_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"tomoshi_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"tomoshi_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"yurari_adult":["doze1","doze2","doze3","doze4","jump1","jump2","jump3","jump4","n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"yurari_baby":["n","nap1","nap2","push1","push2","push3","push4","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"yurari_child":["n","nap1","nap2","push1","push2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"yurari_egg":["n","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy"],"yurari_elder":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"],"yurari_young":["n","nap1","nap2","read","s","t_bath","t_day1","t_day2","t_day3","t_day4","t_morning","t_night","t_sleepy","walk1","walk2","walk3","walk4","window"]};/*PACK*/window.TOP={"fuwarin_adult":[22.6,22.8,23.6,22.8,28.4,19.6,25.2,24.2,14.5,26.0,23.4,32.9,14.1,20.4,10.3,10.3,10.3,12.5,10.1,36.7,11.9,21.4,19.6,19.8,19.4,9.3],"fuwarin_baby":[56.9,55.2,50.2,53.0,53.0,53.4,53.0,56.5,48.4,54.4,54.6,54.8,54.4,54.6,42.1,54.4,53.0,54.0,53.8,55.0,35.9],"fuwarin_child":[43.1,48.0,46.0,40.3,40.3,44.0,42.5,33.9,44.4,40.5,40.5,41.3,40.5,41.7,40.5,45.2,44.0,44.6,44.6,30.8],"fuwarin_egg":[62.7,60.7,61.5,61.5,61.3,61.5,63.5,56.0,61.3],"fuwarin_elder":[17.1,33.1,31.0,32.5,16.7,21.0,12.9,12.9,12.9,12.9,12.9,35.5,14.9,20.8,21.2,21.8,17.9,9.1],"fuwarin_young":[21.2,30.0,27.6,37.9,20.6,16.3,16.9,17.3,16.9,16.9,17.1,38.7,16.9,23.8,24.4,23.6,21.8,13.7],"gorosuke_adult":[27.8,28.0,27.2,27.4,45.2,37.3,44.2,44.8,31.2,21.8,16.3,20.6,30.8,34.1,27.4,29.6,31.0,31.5,27.6,45.2,31.9,30.6,31.2,31.5,31.2,18.1],"gorosuke_baby":[59.1,48.2,43.8,51.8,51.8,52.4,52.0,59.3,56.2,57.1,57.1,57.1,57.3,57.3,45.4,57.1,54.6,54.2,54.4,53.4,44.0],"gorosuke_child":[48.6,40.9,35.3,45.6,46.2,45.2,48.6,40.5,45.8,45.8,45.8,45.8,45.8,45.4,45.8,44.6,44.2,44.4,44.2,38.7],"gorosuke_egg":[62.7,66.9,60.5,60.5,60.7,60.7,60.5,63.5,60.5],"gorosuke_elder":[35.1,29.8,25.4,30.8,35.5,32.9,31.7,31.5,31.5,31.5,31.5,45.4,31.5,29.0,29.6,29.0,27.8,23.8],"gorosuke_young":[35.7,33.9,28.0,32.5,35.5,32.3,32.7,32.7,32.7,32.7,32.7,45.4,32.7,33.1,31.0,31.9,30.2,25.4],"hotarubi_adult":[41.1,40.7,42.5,42.7,46.8,31.5,42.7,40.5,26.8,39.5,41.5,52.2,26.8,23.8,23.8,22.2,36.1,23.4,22.4,35.7,22.2,37.3,36.9,39.5,41.1,25.0],"hotarubi_baby":[65.1,53.2,57.9,60.5,60.1,60.5,60.1,65.1,54.6,63.1,63.1,62.9,62.9,62.9,40.5,62.9,63.5,63.1,63.5,63.1,44.8],"hotarubi_child":[43.3,48.8,51.0,34.5,34.9,52.8,43.3,37.3,39.5,39.5,39.5,39.7,50.6,38.7,39.7,43.3,44.4,44.0,44.4,21.0],"hotarubi_egg":[62.1,61.7,59.9,59.9,59.9,59.9,59.9,62.5,59.9],"hotarubi_elder":[29.6,50.0,51.2,35.3,29.6,24.0,25.4,25.4,30.6,25.4,25.4,36.1,25.4,34.1,33.9,34.7,29.8,25.4],"hotarubi_young":[28.6,45.6,45.6,31.7,28.6,20.4,24.8,24.8,45.4,24.8,24.8,37.5,24.8,33.5,32.3,33.1,28.8,22.2],"komugi_adult":[14.5,14.5,14.5,14.3,30.6,14.3,23.4,28.2,13.7,14.9,12.1,26.6,14.1,9.1,8.9,8.9,8.9,8.9,8.9,34.1,8.9,16.9,16.9,17.5,17.1,10.1],"komugi_baby":[56.5,50.6,44.8,43.3,43.3,43.3,43.3,56.5,47.8,54.0,54.2,54.0,54.0,54.0,38.7,54.0,53.8,53.4,53.4,53.4,35.5],"komugi_child":[37.5,35.7,30.8,35.5,36.3,36.3,37.9,20.8,34.1,34.3,34.3,34.1,34.1,34.5,34.3,38.3,38.3,38.9,38.1,30.8],"komugi_egg":[62.7,63.1,60.5,60.5,60.5,60.7,60.7,57.9,60.7],"komugi_elder":[18.3,23.6,21.4,24.0,20.0,10.3,14.5,14.5,13.5,13.5,13.5,33.5,13.5,23.2,18.1,21.8,19.8,0.8],"komugi_young":[18.3,15.7,12.5,23.4,18.3,10.9,13.7,13.7,17.7,13.7,13.7,32.3,13.7,18.8,19.4,19.0,19.0,9.5],"kururu_adult":[16.9,15.9,17.1,14.7,22.2,9.1,17.7,20.6,18.5,24.0,19.2,24.4,18.5,15.1,13.9,13.7,15.5,13.7,13.9,33.7,13.9,16.9,16.1,16.9,14.7,16.5],"kururu_baby":[54.0,46.0,40.5,49.8,49.8,50.0,49.8,54.0,52.6,51.4,51.2,51.4,51.4,51.4,37.9,51.4,50.6,51.0,52.2,51.8,36.1],"kururu_child":[35.5,37.1,32.9,32.5,32.3,31.0,35.7,36.3,31.5,31.5,31.7,31.5,31.7,36.3,31.5,33.9,32.3,33.9,32.3,19.6],"kururu_egg":[62.1,61.7,59.9,59.9,60.1,59.9,59.9,59.7,59.9],"kururu_elder":[24.6,26.2,22.4,25.6,24.6,20.4,20.0,20.0,25.2,20.0,20.0,33.3,20.0,29.0,25.8,29.0,24.6,23.4],"kururu_young":[18.3,26.0,21.2,19.4,18.3,13.9,13.5,13.5,13.5,13.5,13.5,35.3,13.5,22.4,18.8,22.0,18.5,14.7],"popura_adult":[11.3,10.1,11.3,10.1,16.9,10.1,17.7,12.3,9.3,15.7,14.3,18.1,9.1,12.3,4.6,4.6,5.0,4.6,4.6,35.7,4.6,17.1,12.9,16.9,12.9,9.5],"popura_baby":[52.4,36.5,31.7,42.3,41.9,41.9,41.9,52.6,44.2,52.0,50.6,51.4,56.5,46.2,38.3,47.2,41.9,41.9,42.1,42.1,35.5],"popura_child":[38.9,29.2,25.2,29.8,29.8,32.5,38.9,30.8,35.7,35.7,35.7,35.7,35.7,36.1,35.7,32.1,30.0,30.6,30.0,25.8],"popura_egg":[65.1,62.3,63.9,63.7,63.7,63.7,63.7,60.5,63.7],"popura_elder":[17.5,23.8,22.2,20.6,16.7,16.1,12.9,12.9,12.9,12.9,12.9,33.9,12.9,17.5,16.1,16.9,14.5,14.5],"popura_young":[14.1,19.4,17.1,18.3,13.9,13.7,9.7,9.9,9.7,9.7,9.7,36.3,9.7,13.7,11.5,15.3,10.7,8.1],"sangorou_adult":[25.0,25.0,26.4,25.8,32.7,25.0,26.4,27.8,28.4,34.9,33.9,18.3,31.2,27.4,27.8,24.4,32.5,26.6,24.2,29.4,28.4,25.0,25.0,26.6,27.2,22.8],"sangorou_baby":[56.0,53.8,52.8,52.2,51.8,52.4,51.8,57.5,56.7,53.4,53.4,53.4,53.4,53.4,35.9,53.4,56.2,56.2,57.1,56.9,43.1],"sangorou_child":[42.7,48.4,47.6,40.1,39.1,35.7,42.7,41.3,39.3,39.5,39.3,39.3,39.3,34.3,39.5,39.5,40.7,40.5,38.5,34.7],"sangorou_egg":[62.1,64.3,59.9,59.9,59.9,59.9,59.9,61.3,59.9],"sangorou_elder":[36.1,42.7,40.5,30.2,36.1,27.2,32.3,32.3,32.3,32.3,32.3,28.6,32.3,35.5,33.9,34.1,32.3,31.5],"sangorou_young":[31.2,40.1,39.7,31.5,31.2,23.8,27.0,27.0,29.4,27.0,27.0,29.4,27.0,32.5,33.5,32.1,31.5,29.8],"sarara_adult":[21.0,19.6,20.8,19.4,25.6,10.5,28.4,24.4,19.4,27.4,26.8,27.6,19.4,14.1,14.7,14.9,17.1,14.7,14.5,33.9,14.5,21.2,19.4,20.6,20.6,17.1],"sarara_baby":[53.4,47.8,44.0,50.4,49.8,50.6,52.6,53.6,51.6,50.8,51.0,50.8,50.8,50.8,43.1,50.8,55.8,56.2,56.5,58.1,26.2],"sarara_child":[37.5,37.9,37.1,38.7,38.7,35.1,37.5,27.0,33.9,33.7,33.7,33.7,33.9,37.9,33.9,38.9,37.7,38.3,37.5,29.4],"sarara_egg":[62.1,61.7,59.9,59.9,60.1,59.9,59.9,58.7,59.9],"sarara_elder":[27.4,30.6,28.2,27.2,27.4,12.5,23.0,23.0,23.0,23.2,23.4,38.9,23.4,27.6,26.4,27.6,24.0,21.0],"sarara_young":[22.2,34.1,31.9,25.8,22.2,17.1,17.7,17.5,19.2,17.5,17.5,34.5,17.7,27.0,25.8,27.0,22.4,23.4],"shizuku_adult":[13.9,13.9,13.1,12.1,17.9,5.4,15.9,17.1,13.5,12.3,11.3,9.9,13.3,10.1,9.1,9.3,9.1,9.1,9.3,34.9,9.3,14.3,13.3,13.5,12.1,6.0],"shizuku_baby":[56.5,49.0,46.4,48.6,49.0,48.2,49.0,56.7,47.2,54.6,54.6,54.4,54.4,54.4,39.9,54.6,49.8,48.2,50.0,48.2,39.7],"shizuku_child":[35.5,30.8,29.6,36.3,36.3,35.9,35.7,26.6,32.3,32.3,32.3,32.5,32.5,39.5,32.5,37.9,36.1,36.5,35.9,29.8],"shizuku_egg":[62.7,63.3,60.9,61.1,61.1,60.9,60.9,61.5,60.9],"shizuku_elder":[21.4,19.8,18.1,25.0,21.6,9.7,17.7,17.7,17.7,17.7,17.7,35.9,17.7,22.8,23.2,23.4,22.0,19.6],"shizuku_young":[17.9,19.6,17.1,27.6,17.7,10.9,14.1,14.1,13.9,14.1,13.9,37.3,14.1,24.0,22.6,22.2,18.5,14.9],"sunamaru_adult":[37.5,37.3,37.7,38.1,38.1,26.6,36.9,39.3,26.4,31.9,28.2,42.5,30.8,20.0,22.0,22.0,22.0,28.2,22.0,42.9,22.0,34.5,34.7,34.9,35.1,22.0],"sunamaru_baby":[54.8,53.2,50.8,46.4,46.2,46.0,46.2,62.5,55.0,52.0,52.0,52.0,52.0,52.0,46.6,52.0,53.8,54.0,52.6,55.8,32.7],"sunamaru_child":[40.9,36.7,34.1,36.7,37.1,37.3,40.9,33.5,37.3,37.3,37.3,37.3,37.3,44.4,37.3,42.7,41.1,42.7,45.2,26.4],"sunamaru_egg":[62.1,61.5,59.9,59.9,59.9,59.9,59.9,61.5,59.9],"sunamaru_elder":[30.6,36.7,33.3,45.0,31.2,21.0,27.2,27.0,27.2,26.4,26.4,43.1,26.4,36.1,36.3,36.1,34.9,13.3],"sunamaru_young":[24.4,25.2,23.6,45.2,24.4,19.2,20.0,20.0,20.0,20.0,20.0,44.4,20.0,38.7,37.3,37.5,37.7,17.1],"tomoshi_adult":[25.2,23.6,25.0,22.6,34.7,20.8,27.4,30.8,24.6,20.4,14.5,20.6,24.2,28.6,22.4,23.2,28.6,23.4,22.8,32.1,20.4,25.8,23.6,25.0,22.6,2.2],"tomoshi_baby":[54.2,51.4,45.6,50.0,50.2,51.4,52.0,53.4,58.7,51.8,51.8,51.8,51.8,51.8,38.1,51.8,51.0,50.8,51.4,50.0,36.7],"tomoshi_child":[43.8,44.8,41.3,40.5,40.5,40.7,43.1,42.5,41.3,41.3,41.3,41.3,41.3,34.3,41.3,38.7,37.9,39.3,38.1,31.0],"tomoshi_egg":[62.5,71.4,60.7,60.7,60.7,60.7,60.7,66.5,60.7],"tomoshi_elder":[27.4,26.0,19.6,23.0,26.6,27.6,23.4,23.4,33.9,23.4,24.6,31.9,23.8,24.8,23.4,24.2,20.8,19.0],"tomoshi_young":[32.1,35.7,30.8,27.2,31.7,27.6,28.6,28.8,28.4,28.6,28.4,32.7,28.4,29.0,26.2,28.6,24.0,22.6],"yurari_adult":[26.2,23.2,25.2,23.4,26.2,15.7,15.9,19.0,15.7,22.0,22.0,15.5,8.9,25.4,22.6,11.1,14.7,11.3,11.3,37.5,13.1,25.4,22.2,25.0,22.6,5.0],"yurari_baby":[57.1,58.1,57.5,59.1,59.1,59.3,61.5,56.5,54.2,55.2,55.2,55.2,55.2,55.4,43.1,55.2,60.9,57.7,61.1,64.1,45.4],"yurari_child":[38.7,40.9,39.7,38.3,39.5,37.9,38.3,38.1,35.7,36.3,35.9,35.7,35.7,40.9,36.1,40.5,39.5,40.9,41.9,33.3],"yurari_egg":[62.9,65.5,61.5,61.5,61.5,61.5,61.5,63.7,61.5],"yurari_elder":[14.7,26.2,25.6,18.3,14.5,19.0,10.3,10.3,15.7,10.1,10.3,36.7,10.1,10.3,12.3,8.5,8.5,6.5],"yurari_young":[18.5,24.6,23.4,24.0,17.9,23.8,14.1,14.3,14.3,14.1,14.3,38.7,14.3,24.0,25.6,23.4,21.0,12.9]};/*TOP*/</script>
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+  const NAKAMA = {popura:"ぽぷら",gorosuke:"ごろすけ",fuwarin:"ふわりん",shizuku:"しずく",komugi:"こむぎ",tomoshi:"ともし",sarara:"さらら",hotarubi:"ほたるび",sangorou:"さんごろう",sunamaru:"すなまる",yurari:"ゆらり",kururu:"くるる"};
+  const STAGE = {egg:"たまご",baby:"あかちゃん",child:"こども",young:"わかもの",adult:"おとな",elder:"おとしより"};
+  // 「はしる え」（day3）が むいて いる ほう。あかちゃん・こども・わかもの・おとな・おとしより の じゅん
+  const FACE = {popura:"RRRRR",gorosuke:"RRRRR",fuwarin:"RRLRR",shizuku:"LLLLL",komugi:"LLLLL",tomoshi:"RRRRR",sarara:"LLLLL",hotarubi:"LLRRR",sangorou:"RRRRR",sunamaru:"RRRRR",yurari:"RLRRR",kururu:"LLLLL"};
+  const PACE = {baby:95, child:135, young:150, adult:135, elder:85};       // あるく はやさ
+  const SHADE = {egg:15,baby:19,child:23,young:25,adult:27,elder:27};      // 足もとの かげの はば（%）
+  // じかんたいの くぎりは アプリと おなじ（clock.js の TimeSlot）
+  const SLOT = {
+    morning:{win:"morning", tint:"morning", b:"朝",   at:450,  say:"おきた ばかりで ねむそう"},
+    day:    {win:"day",     tint:null,      b:"昼",   at:750,  say:"げんきに すごして いるよ"},
+    bath:   {win:"evening", tint:"evening", b:"夕方", at:1080, say:"おふろに はいって いるよ"},
+    sleepy: {win:"night",   tint:"sleepy",  b:"夜",   at:1200, say:"そろそろ ねむたいな"},
+    night:  {win:"night",   tint:"night",   b:"夜中", at:1320, say:"ぐっすり ねて いるよ"}
+  };
+  const EGG_SAY = {morning:"たまごも あさを むかえたよ", day:"どんな こが うまれるかな", bath:"たまごも ぽかぽか", sleepy:"たまごも ねむたそう", night:"たまごも おやすみ ちゅう"};
+  const DAY = 1 + Math.floor(Math.random()*4);                             // 昼の 4まいは ひらくたびに どれか
+
+  /* ---- へやを くみたてる ---- */
+  const room = $("room"), img = (src, cls) => { const i = new Image(); i.src = src; i.alt = ""; i.className = cls || ""; i.draggable = false; return i; };
+  const wins = {}, tints = {};
+  for(const k of ["morning","day","evening","night"]) room.append(wins[k] = img(`img/win_${k}.webp`, "win"));
+  room.append(img("img/room.webp", "full"));
+  const [cx, cy, a, b, d] = ROOM.face;
+  for(const p of ROOM.parts){
+    const i = img(`img/${p.n}.webp`); i.style.cssText = `left:${p.x}%;top:${p.y}%;width:${p.w}%`; i.id = "p-" + p.n; room.append(i);
+    if(p.n === "shelf"){ const o = img("img/shelf_open.webp"); o.style.cssText = i.style.cssText; o.id = "p-shelf2"; room.append(o); }      // ひきだしが あいた ほんだな（かさねて きりかえる）
+    if(p.n === "clock") room.insertAdjacentHTML("beforeend", `<svg class="full" viewBox="0 0 1254 1254" aria-hidden="true"><g transform="matrix(${a} ${b} 0 ${d} ${cx} ${cy})" stroke-linecap="round">
+      ${[...Array(12)].map((_, n) => `<line y1="-.87" y2="${n%3 ? -.8 : -.72}" transform="rotate(${n*30})" stroke="#8A5A3A" stroke-width="${n%3 ? .05 : .085}"/>`).join("")}
+      <line class="hand" id="hh" y1="0" y2="-.46" stroke="#EF6C62" stroke-width=".15"/><line class="hand" id="hm" y1="0" y2="-.74" stroke="#2589C9" stroke-width=".095"/><circle r=".1" fill="#243247"/></g></svg>`);
+  }
+  for(const k of ["morning","evening","sleepy","night"]) tints[k] = img(`img/tint_${k}.webp`, "full tint");
+  const el = (cls, html) => { const e = document.createElement("div"); e.className = cls; e.innerHTML = html || ""; return e; };
+  const shade = el("shade"), naka = el("naka", '<div class="hop"></div>'), hop = naka.firstChild, nk = el("nk"), nkImg = img("", ""), fuki = el("fuki"), zz = el("zz", "z");
+  hop.append(nk); nk.append(nkImg);
+  // てがみ：なかまより おくに おく。つくえの まんなか（足もとの まんなかの 位置と はば）
+  const tegami = document.createElement("button"), mark = el("fuki on", "！"), DESK = [880,606,172], hiki = document.createElement("button");
+  tegami.type = "button"; tegami.append(img("", "")); hiki.type = "button"; hiki.className = "hiki"; hiki.setAttribute("aria-label", "おてがみの ひきだしを あける"); hiki.style.cssText = `left:${ROOM.hiki[0]}%;top:${ROOM.hiki[1]}%;width:${ROOM.hiki[2]}%;height:${ROOM.hiki[3]}%`; room.append(hiki, tegami);
+  room.append(shade, naka, ...Object.values(tints), zz, fuki, mark);
+
+  /* ---- いまの ようすを うつす ---- */
+  const num = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ""); return m && +m[1] < 24 && +m[2] < 60 ? m[1]*60 + +m[2] : null; };
+  let fixed = num(q.get("t")), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), id = has(NAKAMA, q.get("id")) ? q.get("id") : "komugi", st = has(STAGE, q.get("st")) ? q.get("st") : "adult";
+  // rest：0 いつも ／ 1・2 やすんだ 日の かず ／ gone いえで した ／ egg いえでの あと、たまごが とどいた
+  const REST = {0:"いつも", 1:"1日休んだ", 2:"2日休んだ", gone:"家出した", egg:"次のたまご"};
+  let rest = "0", from = null, readIt = false, own = "", eggText = "", guest = "";                             // from：てがみを くれた 子
+  const sad = () => rest === "1" || rest === "2", who = () => id + st + rest;
+  // つぎの たまごの 日：アプリの nkNextEggText と おなじ 決まり（いえでの よくじつ。その 月の うちに おとなに なれない ときは、つぎの 月の 1日）
+  function nextEgg(){
+    return eggText;
+    const t = new Date(); t.setHours(0,0,0,0); const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(q.get("d") || ""); if(m) t.setFullYear(+m[1], m[2]-1, +m[3]);
+    const a = new Date(t.getFullYear(), t.getMonth(), t.getDate()+1), dim = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate();
+    const e = dim - a.getDate() + 1 >= 13 ? a : new Date(a.getFullYear(), a.getMonth()+1, 1);
+    return +e === +a ? "あした あたらしい たまごが とどくよ" : `つぎの たまごは ${e.getMonth()+1}がつ\u00a0${e.getDate()}にちに とどくよ`;
+  }
+  // ひきだし：これまでの てがみが ぜんぶ はいって いる（あたらしい ものが うえ）。いえでした 子の てがみは、よんだら すぐ しまう
+  let past = [], shut = 0;
+  const nameOf = w => w.st === "egg" ? "たまご" : w.name || NAKAMA[w.id];
+  const box = () => past;
+  const goneSay = () => readIt ? "おてがみは ひきだしに しまったよ" : "つくえに おてがみが あるよ";
+  const drawer = on => { clearTimeout(shut); room.classList.toggle("open", on); };
+  function letters(){
+    const gone = rest === "gone", none = rest === "wait";
+    room.classList.toggle("gone", gone || none); tegami.hidden = !gone || readIt; mark.hidden = tegami.hidden; tegami.className = "tegami new";
+    $("hint").textContent = none ? nextEgg() : guest ? guest : gone ? (readIt ? nextEgg() : "おてがみを さわって みてね") : rest === "egg" ? (st === "egg" ? "ひきだしの おてがみは いつでも よめるよ" : "")
+      : !sad() || nowSlot === "night" ? "" : rest === "1" ? "もくひょうを クリアすると げんきに なるよ" : "きょう もくひょうを クリアしてね";
+    if(tegami.hidden) return;
+    const src = `img/letter/${id}.webp`, p = tegami.firstChild; if(p.getAttribute("src") !== src) p.src = src;
+    tegami.style.cssText = `left:${DESK[0]/12.54}%;top:${DESK[1]/12.54}%;width:${DESK[2]/12.54}%`; tegami.setAttribute("aria-label", `${nameOf({id, st})}の おてがみを よむ`);
+    mark.style.left = DESK[0]/12.54 + "%"; mark.style.top = DESK[1]/12.54 - 11.5 + "%";
+  }
+  function openLetter(w, now){                                              // now：つくえの うえの、まだ よんで いない てがみ
+    const n = nameOf(w); $("letter").dataset.now = now ? 1 : "";
+    $("ltPic").src = `img/letter/${w.id}.webp`; $("ltTitle").textContent = now ? "おてがみが おいてあるよ…" : `${n}からの おてがみ`;
+    $("ltText").innerHTML = "「さみしくなって たびに でるね。また どこかで あおうね。」" + (now ? `<span>${n}は いえでしちゃった。</span><span>${nextEgg()}</span>` : "");
+    $("ltClose").textContent = now ? "ひきだしに しまう" : "もどる"; $("letter").showModal(); $("ltTitle").focus();
+  }
+  function putAway(){ readIt = true; letters(); $("say").textContent = goneSay(); drawer(true); shut = setTimeout(() => { if(!$("box").open) drawer(false); }, 1500); }      // しまう：ひきだしが あいて、とじる
+  tegami.onclick = () => tell({t:"heya-letter"});                  // 手紙の窓は アプリの ものを つかう
+  hiki.onclick = () => {
+    const l = box(); drawer(!!l.length); setTimeout(() => tell({t:"heya-box"}), still.matches || !l.length ? 0 : 420); return; $("bxNote").textContent = l.length ? "" : "まだ なにも はいって いないよ"; $("bxNote").hidden = !!l.length;
+    $("bxList").replaceChildren(...l.map(w => { const li = document.createElement("li"), b = document.createElement("button"), s = document.createElement("span"), d = document.createElement("small"); b.type = "button";
+      s.textContent = `${nameOf(w)}から`; d.textContent = w.day; s.append(d); b.append(img(`img/letter/${w.id}.webp`), s); b.onclick = () => openLetter(w); li.append(b); return li; }));
+    setTimeout(() => { if(!$("box").open){ $("box").showModal(); $("bxTitle").focus(); $("box").scrollTop = 0; } }, still.matches || !l.length ? 0 : 420);   // ひきだしが あくのを みせてから
+  };
+  $("bxClose").onclick = () => $("box").close();
+  $("box").onclose = () => drawer(false);
+  $("ltClose").onclick = () => $("letter").close();
+  for(const w of ["letter","box"]) $(w).onclick = e => { if(e.target === $(w)){ const b = $(w).getBoundingClientRect(); if(e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) $(w).close(); } };
+  $("letter").onclose = () => { if(!$("letter").dataset.now || rest !== "gone") return; putAway(); };
+  const ang = {hh:0, hm:0};
+  function turn(k, to){ ang[k] += ((to - ang[k]) % 360 + 540) % 360 - 180; $(k).style.transform = `rotate(${ang[k]}deg)`; }   // ちかい ほうへ まわす
+
+  /* ---- うごき ----
+     queue に「あるく」「すごす」を ならべて、じゅんばんに やる。なくなったら plan() が つぎを かんがえる。
+     ばしょは へやの え（1254×1254）の なかの 足もとの 位置 */
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const MID = [615,985], SPOT = {window:[260,752], shelf:[608,778], shelfS:[608,748], desk:[800,868], left:[425,1000], right:[815,1000], front:[615,1045]};
+  const shelf = () => st === "baby" || st === "child" ? SPOT.shelfS : SPOT.shelf;           // ほんだなの まんなかの 正面。大きい 子は 一歩 てまえに たって、たなが かくれきらない ように
+  const pick = a => a[Math.floor(Math.random()*a.length)], more = () => ROOM.more[id + "/" + st] || {};
+  const art = k => `img/nakama/${id}/${st}_${k}.webp`, name = () => st === "egg" ? "たまご" : own || NAKAMA[id];
+  let topOf = .3, zoomNow = 1, talking = false, nowSlot = null, nowWho = "", pos = [...MID], queue = [], step = null, last = 0, spot = "";
+  // いす：もとの ばしょから どれだけ うごいたか。あかちゃんと こどもは まどに とどかないので、いすを はこんで のる
+  const chair = $("p-chair"), SEAT = [1074,795], SEAT_UP = 118, NAP_UP = {baby:98, child:92, young:84, adult:82, elder:84}, CHAIR_WAY = [[0,0],[-70,38],[-640,52],[-812,-4]];
+  let moved = [0,0], up0 = 0, back0 = 0;                                                // up0：いすに のって いる ときの たかさ
+  function setChair(d){ moved = d; chair.style.transform = d[0] || d[1] ? `translate(${d[0]/12.54/PART.chair*100}%,${d[1]/12.54/PART.chair*100*chair.width/(chair.height||1)}%)` : ""; }
+  const NAP_ADD = {komugi:16, fuwarin:16, sunamaru:16, sangorou:14, yurari:6}, PART = Object.fromEntries(ROOM.parts.map(p => [p.n, p.w]));
+  function chairHome(){ if(!back0) return; clearTimeout(back0); back0 = 0; setChair([0,0]); chair.style.opacity = 1; }
+  // とちゅうで ほかの ことを はじめる とき：いすは そっと もとの ばしょへ
+  // かえす のは、つぎの ことの まえに する こと（いすの 上に いたら、ぴょんと おりる）
+  function halt(){
+    const off = up0 > 0 ? [hopOff()] : [];
+    queue = []; step = null; hop.style.transform = ""; talking = false; fuki.style.transition = "none"; fuki.classList.remove("on");
+    if(moved[0]){ chair.style.transition = "opacity .3s"; chair.style.opacity = 0; moved = [0,0]; clearTimeout(back0); back0 = setTimeout(chairHome, 320); }
+    return off;
+  }
+  function hopOff(){
+    let t = 0, a; return {start(){ a = [...pos, up0]; speak(`${name()}は いすから おりるよ`); }, tick(dt){
+      t += dt; const q = Math.min(1, t/520), x = a[0] > 900 ? 50 : 30; pos = [a[0]-x*q, a[1]+24*q]; up0 = q < 1 ? a[2]*(1-q*q) + Math.sin(q*Math.PI)*22 : 0;
+      pose(art(more().walk ? "walk" + (1 + Math.floor(t/130) % 4) : "t_day3")); place(); return q >= 1;
+    }};
+  }
+  const depth = y => .84 + (y - 800) / 185 * .16;
+  const zoom = k => (more().zoom || {})[k.replace(/\d$/, "")] || 1;                   // うでを ひろげる えは わくに おさめて あるので、ここで もとの 大きさに もどす
+  // え は 仲間×育ちごとに 1まいの 大きな 画像（img/pack/）に まとめて あり、みせる ばしょを ずらして つかう。よみこめる 数に かぎりの ある 画面でも きえない ように
+  const sheet = big => `img/${big ? "futon" : "pack"}/${id}_${st}.webp`;                  // ふとんは 大きく うつるので、1まいずつ べつの 大きな えを つかう
+  function cut(src){
+    const list = PACK[id + "_" + st], n = Math.max(0, list.indexOf(src.slice(src.lastIndexOf("/") + st.length + 2, -5))), rows = Math.ceil(list.length/5);
+    const big = more().futon && src.endsWith("_t_night.webp"), f = sheet(big);
+    if(nkImg.dataset.s !== f){ nkImg.dataset.s = f; room.classList.add("yomi"); nkImg.onload = () => { room.classList.remove("yomi"); }; nkImg.src = f; }   // よみおわるまで、まえの 子の えを ださない
+    topOf = TOP[id + "_" + st][n] / 100;
+    nkImg.style.width = big ? "100%" : ""; nkImg.style.transform = big ? "" : `translate(${-n%5*20}%,${-Math.floor(n/5)/rows*100}%)`;
+  }
+  function pose(src, anim){ if(nk.dataset.e !== src){ nk.dataset.e = src; cut(src); nk.style.scale = zoomNow = zoom(src.slice(src.lastIndexOf(st + "_") + st.length + 1, -5)); } naka.className = "naka " + (anim || ""); }
+  // ふとん：ラグの まんなか（たて 931）に くるように おろす。影は えに ついて いるので、丸い影は けす
+  const inFuton = () => nowSlot === "night" && more().futon && atHome() && (nk.dataset.e || "").endsWith("_t_night.webp");
+  const futonDown = () => inFuton() ? 931 + 36.008 * 12.54 * (1 - topOf) * zoomNow / 2 - pos[1] : 0;
+  function place(lift){                                                     // lift：とんで いる たかさ（%）
+    const z = depth(pos[1]), x = pos[0]/12.54, lie = inFuton(), y = (pos[1] + futonDown())/12.54, wide = nowSlot === "night" || nowSlot === "bath";
+    naka.style.left = x - 15.1 + "%"; naka.style.top = y - up0/12.54 + .35 - 36.008 + "%"; naka.style.transform = `scale(${z})`;
+    shade.classList.toggle("wide", wide && atHome()); shade.style.opacity = lie || naka.classList.contains("neru") ? 0 : Math.max(0, 1 - up0/60);
+    shade.style.left = x + "%"; shade.style.top = y - (wide && atHome() ? 1.5 : .05) + "%";      // おけの かげは、そこに くっつける（下に はみだすと ういて みえる）
+    shade.style.width = SHADE[st] * z * (wide && atHome() ? 1.28 : 1) * (1 - (lift || 0)*.05) + "%";
+    const head = y - up0/12.54 + .35 - 36.008 * z * (1 - topOf) * zoomNow;              // いま 出ている えの、いちばん上
+    if(talking){ const yoko = spot === "window" && pos[0] < 480 || spot === "shelf" && pos[0] === SPOT.shelf[0] && pos[1] < 800;                                         // まどを みて いる ときは、まどに かぶらない よこに だす（ほんだなの まえも おなじ）
+    fuki.classList.toggle("yoko", yoko); fuki.style.left = Math.max(9, Math.min(91, yoko ? x + 17 : x)) + "%"; fuki.style.top = head + (yoko ? 9 : -2.4) + "%"; }
+    zz.style.left = x + (up0 ? -12 : lie ? SHADE[st]*.08 : 9) + "%"; zz.style.top = head + (up0 ? 1 : lie ? 3 : -5) + "%";     // ひるねの ときは、柱に かからない 左がわに
+  }
+  const atHome = () => pos[0] === MID[0] && pos[1] === MID[1];
+  const speak = v => { $("say").textContent = v; };
+  function walk(to, say, slow){
+    let t = 0; const dozy = nowSlot === "morning" || nowSlot === "sleepy", w = dozy && more().doze ? "doze" : more().walk && "walk";   // うごく ときは てあしの うごく コマを つかう
+    return {start(){ if(say) speak(`${name()}は ${say}`); }, tick(dt){
+      t += dt;
+      const dx = to[0]-pos[0], dy = to[1]-pos[1], far = Math.hypot(dx, dy); if(far < 1){ pos = [...to]; return true; }     // もう そこに いる
+      const v = PACE[st] * depth(pos[1]) * (slow ? .6 : 1) * dt/1000;
+      const beat = t / (slow ? 520 : 340), up = Math.abs(Math.sin(beat*Math.PI));
+      if(w){ pose(art(w + (1 + Math.floor(beat*2) % 4))); hop.style.transform = `translateY(${-up*1.2}%) scaleX(${dx > 0 ? -1 : 1})`; }
+      else{
+        // 足の えが ない ときは、とことこ はずんで すすむ。ねむい ときの えは「z」の もじが あるので うらがえさない
+        const flip = !dozy && (dx > 0) !== (FACE[id][Object.keys(STAGE).indexOf(st)-1] === "R");
+        pose(art(dozy ? "t_" + nowSlot : "t_day3")); hop.style.transform = `translateY(${-up*(slow ? 2 : 4)}%) rotate(${Math.sin(beat*Math.PI)*(slow ? 2.5 : 4)}deg) scaleX(${flip ? -1 : 1})`;
+      }
+      if(far <= v){ pos = [...to]; hop.style.transform = hop.style.transform.replace(/translateY\(.*?\) |rotate\(.*?\) /g, ""); place(); return true; }
+      pos = [pos[0]+dx/far*v, pos[1]+dy/far*v]; place(up); return false;
+    }};
+  }
+  // いすを おして はこぶ。back：もとの ばしょへ もどす（みぎへ おす）
+  function carry(back, say, slow){
+    let t = 0, gone = 0; const way = back ? [...CHAIR_WAY].reverse() : CHAIR_WAY, side = back ? -1 : 1;
+    const len = way.slice(1).map((p, i) => Math.hypot(p[0]-way[i][0], p[1]-way[i][1])), all = len.reduce((a, b) => a + b, 0);
+    const where = d => { let i = 0; while(i < len.length-1 && d > len[i]) d -= len[i++]; const q = Math.min(1, d/len[i]); return way[i].map((v, k) => v + (way[i+1][k]-v)*q); };
+    return {start(){ chairHome(); speak(`${name()}は ${say}`); }, tick(dt){
+      t += dt; const beat = t / 420, push = Math.abs(Math.sin(beat*Math.PI));
+      gone = Math.min(all, gone + 118 * (slow ? .8 : 1) * (.55 + push*.7) * dt/1000);      // うんしょ、うんしょと すこしずつ
+      setChair(where(gone)); pos = [SEAT[0] + moved[0] + side*(20 + 85*Math.min(1, gone/130)), SEAT[1] + moved[1] + 26];
+      if(more().push){ pose(art("push" + (1 + (more().push > 2 ? Math.floor(beat*2) % 4 : Math.floor(beat) % 2)))); hop.style.transform = `scaleX(${back ? -1 : 1})`; }
+      else{ const flip = back !== (FACE[id][Object.keys(STAGE).indexOf(st)-1] === "R"); pose(art("t_day3")); hop.style.transform = `rotate(${(back ? 1 : -1)*(3 + push*4)}deg) scaleX(${flip ? -1 : 1})`; }
+      place(); if(gone >= all){ hop.style.transform = hop.style.transform.replace(/rotate\(.*?\) /, ""); return true; } return false;
+    }};
+  }
+  // いすに よじのぼる／おりる
+  function climb(down, say, high = SEAT_UP){
+    let t = 0, a, b; return {start(){ hop.style.transform = ""; if(say) speak(`${name()}は ${say}`); a = [...pos, up0]; const x = SEAT[0] + moved[0], y = SEAT[1] + moved[1] + 2; b = down ? [x - 20, y + 24, 0] : [x, y, high]; }, tick(dt){
+      t += dt; const q = Math.min(1, t/900), e = q*q*(3-2*q), arc = Math.sin(q*Math.PI)*46;
+      pos = [a[0]+(b[0]-a[0])*e, a[1]+(b[1]-a[1])*e]; up0 = a[2]+(b[2]-a[2])*e + arc;
+      pose(art(more().walk ? "walk" + (1 + Math.floor(t/130) % 4) : "t_day3")); if(q >= 1) up0 = b[2]; place(); return q >= 1;
+    }};
+  }
+  // ぴょんと はねる：しゃがむ → とびあがる → くうちゅう → ちゃくち
+  function jump(times, say){
+    let t = 0; const CUT = [[1,190,0,0],[2,130,0,8],[3,260,8,8],[2,110,8,0],[4,190,0,0]], one = CUT.reduce((n, c) => n + c[1], 0);
+    return {start(){ if(say) speak(`${name()}は ${say}`); }, tick(dt){
+      t += dt; if(t >= one*times){ hop.style.transform = ""; place(); return true; }
+      let u = t % one, k = 0; while(u >= CUT[k][1]) u -= CUT[k++][1];
+      const [f, ms, a, b] = CUT[k], q = u/ms, up = f === 3 ? 8 + Math.sin(q*Math.PI)*3 : a + (b-a)*q;
+      pose(art("jump" + f)); hop.style.transform = `translateY(${-up}%)`; place(up/4); return false;
+    }};
+  }
+  // ジャンプの コマが ない ときは、てあしの かたちが ちがう 3まいを じゅんばんに つかって、おどる
+  function dance(steps, say){
+    let t = 0; const CUT = ["t_day1","t_day2","t_day4","t_day2"], up = st === "elder" ? 3.5 : 7;
+    return {start(){ if(say) speak(`${name()}は ${say}`); }, tick(dt){
+      t += dt; const n = Math.floor(t/430); if(n >= steps){ hop.style.transform = ""; place(); return true; }
+      const u = Math.sin(t%430/430*Math.PI)*up;
+      pose(art(CUT[n % 4])); hop.style.transform = `translateY(${-u}%)`; place(u/4); return false;
+    }};
+  }
+  // え・じかん・ことば・ふきだし・うごきかた
+  function stay(k, ms, say, talk, anim, flip, zzz){
+    let t = 0; return {zzz, start(){ hop.style.transform = flip ? "scaleX(-1)" : ""; pose(art(k), anim ?? "iki"); place(); if(say) speak(`${name()}は ${say}`); }, tick(dt){
+      t += dt; const on = !!talk && t > 700 && t < Math.min(ms - 300, 3600);
+      if(on && fuki.textContent !== talk) fuki.textContent = talk;
+      if(on !== talking){ talking = on; if(on){ fuki.style.transition = ""; place(); } }
+      fuki.classList.toggle("on", on); if(t >= ms) talking = false; if(t >= ms) hop.style.transform = ""; return t >= ms;
+    }};
+  }
+  const DO = {
+    window(sky){ spot = "window"; const b = more().window;
+      if(st === "baby" || st === "child") return [walk([SEAT[0] + 20, SEAT[1] + 26], "いすを とりに いくよ"), carry(false, "いすを はこんで いるよ", sky), climb(false, "いすに のぼるよ"),
+        stay(b ? "window" : "n", 8000, sky ? "あさの そらを みて いるよ" : "まどの そとを みて いるよ", pick(["♪","！"])), climb(true, "いすから おりるよ"), carry(true, "いすを かたづけて いるよ", sky), stay("n", 1600, "おかたづけ できたよ", "♪")];
+      return [walk(SPOT.window, "まどの ほうへ いくよ", sky), stay(b ? "window" : "n", 6500, sky ? "あさの そらを みて いるよ" : "まどの そとを みて いるよ", pick(["…","♪"]))]; },
+    read(){ spot = "shelf"; const k = pick(["left","right","mid"]), back = more().window ? "window" : "n";       // ほんだなの まえでは うしろを むく（まどを みる うしろすがたを つかう。ほんは たなの 左に あるので、うらがえさない）
+      if(!more().read) return [walk(shelf(), "ほんだなへ いくよ"), stay(back, 5000, "ほんだなを みて いるよ", "…")];
+      return [walk(shelf(), "ほんを とりに いくよ"), stay(back, 2600, "ほんを えらんで いるよ"), {...walk(SPOT[k] || MID, "どこで よもうかな"), start(){ spot = k; speak(`${name()}は どこで よもうかな`); }}, stay("read", 9000, "えほんを よんで いるよ", pick(["…","♪","！"]))]; },
+    play(){ const a = pick(["left","right","front"].filter(k => k !== spot)); spot = a; return [walk(SPOT[a], "おへやを おさんぽ ちゅう"), more().jump ? jump(4, "げんきに あそんで いるよ") : dance(8, "げんきに あそんで いるよ"), stay("t_" + pick(["day1","day4"]), 2600, "ごきげんだよ", "♪")]; },
+    stroll(){ const w = ["left","front","right","desk"].filter(k => k !== spot), a = pick(w), b = pick(w.filter(k => k !== a)); spot = b; return [walk(SPOT[a], "おへやを おさんぽ ちゅう"), walk(SPOT[b]), stay("n", 3000, "ひとやすみ して いるよ", pick(["…","♪",""]))]; }
+  };
+  // ひるね：いすに すわって、うとうと → ぐっすり → めを さます
+  DO.nap = () => { spot = "chair"; if(!more().nap) return DO.stroll(); const high = NAP_UP[st] + (NAP_ADD[id] || 0);
+    return [walk([SEAT[0] + 20, SEAT[1] + 26], "いすで ひとやすみ するよ"), climb(false, "いすに すわるよ", high), stay("nap1", 1400, "いすで ひとやすみ", ""), stay("nap2", 4200, "うとうと して きたよ", "…", "koku"), stay("nap2", 12000, "いすで おひるね ちゅう", "", "neru", false, true),
+      stay("nap1", 1200, "めを さましたよ"), climb(true, "いすから おりるよ"), stay("t_day1", 2400, "すっきり したよ", "♪")]; };
+  // やすんだ 日：まどの まえで ずっと まって いて、ときどき しょんぼり ふりむく。あるく えは えがお なので、あるかせない
+  function waitAt(){
+    if(st === "baby" || st === "child"){ chairHome(); chair.style.transition = "none"; setChair(CHAIR_WAY[3]); pos = [SEAT[0] + moved[0], SEAT[1] + moved[1] + 2]; up0 = SEAT_UP; } else{ pos = [...SPOT.window]; up0 = 0; }
+    spot = "window";
+  }
+  const sigh = () => `${name()}「${rest === "1" ? "さみしいな…" : "あいたいな…"}」`;
+  const waiting = () => [stay("window", rest === "1" ? 6000 : 9000, "まどの そとを みて まって いるよ", "…"), (w => ({...w, start(){ w.start(); speak(sigh()); }}))(stay("s", 5200, "", "…"))];
+  let lastDo = "";
+  function plan(){
+    const s = SLOT[nowSlot].say;
+    if(sad() && nowSlot !== "night") return st === "egg" ? [stay("n", 5200, "", "…")] : waiting();
+    if(st === "egg") return [stay("t_" + (nowSlot === "day" ? "day" + DAY : nowSlot), 5200, "", nowSlot === "day" ? pick(["！","",""]) : "", nowSlot === "night" ? "neru" : nowSlot === "bath" ? "yura" : "koro")];
+    if(nowSlot === "night") return [stay("t_night", 9000, s, "", more().futon ? "futon" : "neru")];
+    if(nowSlot === "bath") return [stay("t_bath", 8000, s, pick(["♪","♪",""]), "yura")];
+    if(nowSlot === "sleepy") return [stay("t_sleepy", 7600, s, "…", "koku"), walk(pick([SPOT.left, SPOT.right, SPOT.front, MID]), "", true)];
+    if(nowSlot === "morning") return [stay("t_morning", 6000, s, "…", "koku"), ...DO.window(true), walk(MID, "まんなかへ もどるよ", true)];
+    lastDo = pick(["window","read","play","play","stroll","nap"].filter(k => k !== lastDo)); return DO[lastDo]();
+  }
+  function change(slot){
+    const same = nowWho === who() && !sad(); nowSlot = slot; nowWho = who(); queue = halt(); spot = "";
+    // この じかんに つかう え だけ、さきに よんで おく（うごきの とちゅうで ちらつかない ように）
+    const four = k => Array.from({length:more()[k] || 0}, (_, n) => k + (n + 1)), one = k => more()[k] ? [k] : [];
+    const need = slot === "day" ? ["n","t_day1","t_day2","t_day3","t_day4", ...four("walk"), ...four("jump"), ...four("push"), ...one("window"), ...one("read"), ...four("nap")]
+      : slot === "morning" ? ["t_morning", ...four(more().doze ? "doze" : "walk"), ...four("push"), more().window ? "window" : "n"] : slot === "sleepy" ? ["t_sleepy", ...four(more().doze ? "doze" : "walk")] : ["t_" + slot, ...four("walk")];
+    if(!still.matches && st !== "egg"){ new Image().src = sheet(); if(more().futon) new Image().src = sheet(true); }
+    nkImg.alt = name();
+    if(!same || still.matches || st === "egg"){ pos = [...MID]; up0 = 0; queue = []; } if(!same) lastDo = "";
+    // おふろと ふとんは まんなかに ある。はなれて いたら、あるいて いってから はいる
+    else if((slot === "night" || slot === "bath") && !atHome()) queue.push(walk(MID, slot === "night" ? "ふとんに いくよ" : "おふろに いくよ"));
+    const blue = sad() && slot !== "night", calm = blue ? (st === "egg" ? "n" : "s") : slot === "day" ? "t_day" + DAY : "t_" + slot;
+    if(blue && st !== "egg" && !still.matches) waitAt();
+    if(still.matches || !same) pose(art(calm), "iki");
+    if(rest === "wait") speak("つぎの たまごを まって いるよ"); else if(rest === "gone") speak(goneSay()); else if(st === "egg") speak(blue ? (rest === "1" ? "たまご「はやく あいたいな…」" : "たまご「あいたいな…」") : rest === "egg" ? "あたらしい たまごが とどいたよ" : EGG_SAY[slot]); else if(blue) speak(sigh()); else if(!queue.length) speak(`${name()}は ${SLOT[slot].say}`);
+    zz.classList.toggle("on", false); place();
+  }
+  function frame(now){
+    const dt = Math.max(0, Math.min(250, now - last)); last = now;
+    if(!still.matches && nowSlot && rest !== "gone" && rest !== "wait"){
+      if(!step){ if(!queue.length) queue = plan(); step = queue.shift(); fuki.classList.remove("on"); step.start && step.start(); }
+      if(step.tick(dt)) step = null;
+      zz.classList.toggle("on", nowSlot === "night" && atHome() && st !== "egg" || !!(step && step.zzz));
+    }
+    requestAnimationFrame(frame);
+  }
+  function show(){
+    const now = new Date(), t = fixed ?? now.getHours()*60 + now.getMinutes(), h = Math.floor(t/60), m = t%60;
+    const slot = TimeSlot.of(h, m), s = SLOT[slot];
+    turn("hh", ClockMath.hourAngle(h, m)); turn("hm", ClockMath.minuteAngle(m));
+    for(const k in wins) wins[k].classList.toggle("on", k === s.win);
+    for(const k in tints) tints[k].classList.toggle("on", k === s.tint); room.classList.toggle("night", s.tint === "night"); room.classList.toggle("evening", s.tint === "evening");
+    if(slot !== nowSlot || who() !== nowWho) change(slot);
+    letters();
+    const c = ClockMath.fromTotal(t);
+    $("time").textContent = ClockMath.fmt(c.h, c.m);
+    $("range").value = t;
+    document.querySelectorAll("#slots button").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === slot));
+    document.querySelectorAll("#acts button").forEach(x => { x.disabled = st === "egg" || still.matches || sad() || rest === "gone"; x.style.opacity = x.disabled ? .45 : 1; });
+    document.querySelectorAll("#rests button").forEach(x => x.setAttribute("aria-pressed", x.dataset.r === rest));
+    $("real").disabled = fixed === null; $("real").style.opacity = fixed === null ? .45 : 1;
+  }
+
+  /* ---- 確認用の操作 ---- */
+  for(const k in SLOT){ const x = document.createElement("button"); x.textContent = SLOT[k].b; x.dataset.k = k; x.onclick = () => { fixed = SLOT[k].at; show(); }; $("slots").append(x); }
+  for(const [k, v] of [["stroll","歩く"],["window","窓を見る"],["read","本を読む"],["play","遊ぶ"],["nap","昼寝"]]){ const x = document.createElement("button"); x.textContent = v; x.dataset.a = k; x.onclick = () => { if(st === "egg" || still.matches || sad() || rest === "gone") return; if(nowSlot !== "day"){ fixed = SLOT.day.at; show(); } const off = halt(); lastDo = k; queue = [...off, ...DO[k]()]; }; $("acts").append(x); }
+  const fill = (el, o, v) => { for(const k in o) el.add(new Option(o[k], k, false, k === v)); };
+  fill($("who"), NAKAMA, id); fill($("stage"), STAGE, st);
+  $("who").onchange = e => { id = e.target.value; readIt = false; show(); };
+  $("stage").onchange = e => { st = e.target.value; readIt = false; show(); };
+  function setRest(v){
+    if(v === rest) return;
+    if(v === "egg"){ from = {id, st}; id = pick(Object.keys(NAKAMA).filter(k => k !== id)); st = "egg"; }      // つぎに くるのは、べつの なかまの たまご
+    else if(rest === "egg"){ id = from.id; st = from.st; }
+    rest = v; readIt = false; $("who").value = id; $("stage").value = st;
+  }
+  const PAST = [["popura","adult","2026ねん 11がつ 18にち"],["shizuku","child","2026ねん 9がつ 27にち"],["gorosuke","young","2026ねん 7がつ 30にち"],["yurari","egg","2026ねん 6がつ 9にち"],["sangorou","elder","2026ねん 5がつ 29にち"],["kururu","baby","2026ねん 4がつ 14にち"],["tomoshi","adult","2026ねん 3がつ 30にち"],["sarara","child","2026ねん 2がつ 20にち"],["sunamaru","young","2026ねん 1がつ 25にち"],["hotarubi","adult","2025ねん 12がつ 28にち"],["fuwarin","baby","2025ねん 11がつ 11にち"],["komugi","elder","2025ねん 10がつ 31にち"]];
+  $("past").onchange = e => { past = PAST.slice(0, +e.target.value).map(([id, st, day]) => ({id, st, day})); }; $("past").onchange({target:$("past")});
+  for(const k of ["0","1","2","gone","egg"]){ const x = document.createElement("button"); x.textContent = REST[k]; x.dataset.r = k; x.onclick = () => { setRest(k); show(); }; $("rests").append(x); }
+  if(has(REST, q.get("y"))) setRest(q.get("y"));
+  $("range").oninput = e => { fixed = +e.target.value; show(); };
+  $("real").onclick = () => { fixed = null; show(); };
+
+  // アプリから、いまの なかまの ようすを うけとる
+  let begun = false;
+  addEventListener("message", e => {
+    const d = e.data; if(e.source !== parent || !d || d.t !== "heya") return;
+    if(d.shut) drawer(false);
+    const put = begun && d.rest === "gone" && d.read && !readIt && rest === "gone" && id === d.id;
+    past = Array(d.box).fill(0); id = d.id; st = d.st; rest = d.rest; from = d.from; own = d.name; eggText = d.egg; guest = d.guest || ""; readIt = d.read; fixed = d.at ?? null;
+    if(put) readIt = false;
+    show(); if(put) putAway(); $("who").value = id; $("stage").value = st;
+    if(!begun){ begun = true; requestAnimationFrame(t => { last = t; frame(t); }); }
+  });
+  // アプリに しらせる。かならず { } の なかの 文で おくる：iPhone の Safari は「use strict」の () => parent.postMessage(…) だと、おくりぬしを アプリじしんと まちがえる（2026-12-29 実機で確認）
+  function tell(m){ parent.postMessage(m, "*"); }
+  new ResizeObserver(() => tell({t:"heya-size", h:document.querySelector("main").offsetHeight})).observe(document.querySelector("main"));
+  tell({t:"heya-ready"});
+  (function tick(){ setTimeout(() => { if(begun) show(); tick(); }, 60050 - Date.now() % 60000); })();   // ふんが かわる たびに
+  still.addEventListener("change", () => { nowWho = ""; if(begun) show(); });                      // うごきを へらす 設定が かわったら、まんなかから やりなおす
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && begun) show(); });
+})();
+</script>
+</body>
+</html>
