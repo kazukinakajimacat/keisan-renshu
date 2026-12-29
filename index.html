@@ -11,11 +11,11 @@
 <script src="chars/pets.js?v=202612300023"></script>
 <script src="drill/patterns.js?v=202611081340"></script>
 <script src="kanji/strokes.js?v=202611032340"></script>
-<script src="kanji/kanji.js?v=202612230230"></script>
+<script src="kanji/kanji.js?v=202612301500"></script>
 <link rel="stylesheet" href="kanji/kanji.css?v=202612230230">
-<script src="eigo/data.js?v=202612230230"></script>
-<script src="eigo/eigo.js?v=202612230230"></script>
-<link rel="stylesheet" href="eigo/eigo.css?v=202612230230">
+<script src="eigo/data.js?v=202612301400"></script>
+<script src="eigo/eigo.js?v=202612301600"></script>
+<link rel="stylesheet" href="eigo/eigo.css?v=202612301400">
 <meta name="apple-mobile-web-app-title" content="しゅぎょう">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -461,22 +461,12 @@ button.oslot:disabled{cursor:default}
 @media (max-width:380px){.goal-l{font-size:14px;gap:6px}.goal-st{font-size:12px;padding:0 8px}}
 .goal-dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
 .goal-dots i.on{background:var(--ok)}
-.gbanner{background:var(--surface);border:3px solid var(--ok);border-radius:20px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:pop .3s ease-out}
 .gb-stamp{width:64px;height:64px;color:var(--red);transform:rotate(-12deg)}
 .gb-stamp svg,.gb-stamp .stkw{width:100%;height:100%}
-.gb-t{font-size:24px;font-weight:900;color:var(--ok)}
-.gb-s{font-size:15px;font-weight:700;color:var(--muted);word-break:keep-all}
-.gb-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.gb-b{font:inherit;font-size:17px;font-weight:900;border-radius:999px;padding:8px 20px;cursor:pointer;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
-.gb-b.pri{background:var(--blue);border-color:var(--blue);color:#fff}
-.gb-b:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
-
 /* evolve sticker */
 .gb-stamp svg{display:block}
-.gbanner.kira{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,var(--surface))}
-.gbanner.kira .gb-stamp{color:#E0A800}
-.gbanner.kira .gb-t{color:color-mix(in srgb,var(--yellow) 55%,var(--ink))}
-.gbanner.evo .gb-stamp{width:110px;height:110px;transform:none}
+.gb-stamp.evo{width:130px;height:130px;transform:none}
+.nk-mpic:has(>.gb-stamp){height:auto;padding:4px 0}
 /* シールの うらがえし（2026-12-23）
    うら（しんか の ときは まえの ランクの シール）が ぽんと でて → ぷるぷる → くるっと めくれて おもて → きらっ。
    うごかない とき（うごきを へらす せってい など）は さいごの すがた（おもて）の まま に なる よう、
@@ -926,8 +916,9 @@ body.course .choice.pad-del{padding:4px 0;font-size:16px}
 body.course .choice.pad-go{padding:4px 0;font-size:19px}
 body.course:has(.choices.pad) .q:not(.small):not(.story):not(.pic):not(.mid):not(.xcmp){font-size:clamp(40px,11.5vw,58px)}
 body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
-/* スマホ：ブラウザの バー で みえる たかさ が 660px くらい しか ない ので、もんだいの がめん を さらに つめる */
-@media (max-width:520px){
+/* スマホ：ブラウザの バー で みえる たかさ が 660px くらい しか ない ので、もんだいの がめん を さらに つめる。
+   PC・タブレット でも がめん の たかさ が ひくい とき（780px いか）は おなじ ように つめて、もんだい から こたえ まで を 1がめん に おさめる */
+@media (max-width:520px),(max-height:780px){
   body.course .wrap,body.course .stack{gap:6px}
   body.course .navbar .nv{padding:6px 0}
   body.course .navbar .home-btn{padding:4px 8px}
@@ -952,6 +943,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   body.course .grid th,body.course .grid td{height:34px;font-size:19px}
   body.course #gpad .choice{padding:5px 0}
   body.course .gbar .chip{padding:1px 6px}
+}
+@media (max-height:700px) and (min-width:521px){
+  body.course{padding-block:10px 16px}
+  body.course .grid th,body.course .grid td{height:31px}
 }
 /* ます 30まで：1〜9・0・けす を 6れつ 2だん に */
 #gpad:has(.gdel){grid-template-columns:repeat(6,1fr)}
@@ -1074,12 +1069,6 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     </div>
     <div class="nk-mbtns" id="nkMBtns"></div>
   </div></div>
-  <div class="gbanner" id="goalBanner" hidden>
-    <div class="gb-stamp" id="gbIcon"></div>
-    <div class="gb-t" id="gbTitle">きょうの もくひょう クリア！</div>
-    <div class="gb-s" id="gbSub"></div>
-    <div class="gb-btns"><button class="gb-b" id="gbStamp">スタンプを みる</button><button class="gb-b pri" id="gbGo">もっと やる</button></div>
-  </div>
   <div id="drillTop" class="stack">
   <div class="top">
     <div class="round-label"><b class="num" id="qno">1</b> / 20 もんめ</div>
@@ -2424,7 +2413,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     stopTimer();
     const ms = LEVELS[level].timed ? Math.max(LEVELS[level].timed, (current&&current.time)||0) * (current && current.pad ? PAD_SLOW : 1) : 0, el = $("timer");
     el.hidden = !ms;
-    if(!ms || !current) return;
+    if(!ms || !current || nkModalOpen) return;   // ポップアップ を とじた とき に nkModal が うごかす
     el.style.setProperty("--tms", ms+"ms");
     el.classList.remove("off"); void el.offsetWidth; el.classList.add("run");
     shownAt = performance.now();
@@ -2567,7 +2556,11 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     else if(!opt.noFast && calmFast >= CALM_FAST) calmPending = "fast";
   }
   // つぎに すすむ まえに よぶ。おしらせを だした ときは true を かえし、とじたら next() を よぶ
-  function calmGate(next){
+  // last：さいごの もんだい の あと。けっか を かならず のこす ため、ポップアップ を またずに すすむ（けっか は うしろに でる）
+  function calmGate(next, last){
+    // もくひょう クリア など の ポップアップ が でて いる あいだ は まって、とじて から つぎに すすむ
+    if(nkModalOpen && last){ calmReset(); return false; }
+    if(nkModalOpen){ const m = mode; setTimeout(()=>{ if(mode===m) next(); }, 200); return true; }
     if(!calmPending) return false;
     const kind = calmPending; calmReset();
     const msg = kind==="miss"
@@ -2583,10 +2576,11 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   }
 
   function afterAnswer(){
-    if(calmGate(afterAnswer)) return;
-    if(drillSet){ nextProblem(); if(pendingSticker) showStickerBanner(); return; }   // ちょうせん コーナーは 20もんの まとめ を ださない
-    if(round.length>=ROUND) showSummary();
-    else { nextProblem(); if(pendingSticker) showStickerBanner(); }
+    const last = !drillSet && round.length>=ROUND;
+    if(!last && pendingSticker) showStickerBanner();   // さきに みせて、とじて から つぎの もんだい
+    if(calmGate(afterAnswer, last)) return;
+    if(drillSet){ nextProblem(); return; }   // ちょうせん コーナーは 20もんの まとめ を ださない
+    if(last) showSummary(); else nextProblem();
   }
 
 
@@ -3625,16 +3619,16 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   }
   // めくり おわったら 3D を はずす（うごきを へらす せってい では すぐ）。
   // ほかの おしらせ が ひらいて いる あいだ は めくらずに まって、とじたら めくる
-  const coverOpen = () => !!document.querySelector(".nk-modal:not([hidden])");
+  const coverOpen = box => [...document.querySelectorAll(".nk-modal:not([hidden])")].some(m=>!m.contains(box));
   function flipWatch(box){
     const f = box.querySelector(".flip"); if(!f) return;
     const done = ()=>f.classList.add("done");
     if(matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
     // さいごの きらっ（つぶ）まで みせて から「おわり」に する
     f.addEventListener("animationend", e=>{ if(e.animationName==="flip-dot") done(); });
-    if(!coverOpen()) return;
+    if(!coverOpen(box)) return;
     f.classList.add("hold");
-    const t = setInterval(()=>{ if(!f.isConnected || !coverOpen()){ clearInterval(t); f.classList.remove("hold"); } }, 250);
+    const t = setInterval(()=>{ if(!f.isConnected || !coverOpen(box)){ clearInterval(t); f.classList.remove("hold"); } }, 250);
   }
   // めくって いる とちゅう か（みえて いる もの だけ。とじた あと の のこり は かぞえない）
   const flipBusy = () => [...document.querySelectorAll(".flip:not(.done)")].some(f=>f.offsetParent);
@@ -3675,19 +3669,24 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const mo = motifFor(ps.dk), tl = tierByKey(ps.tier).label, no = copyNo(ps.dk);
     return ps.first ? `${mo.name}の シール ゲット！${no>=2 ? `（${no}まいめ）` : ""}` : `${mo.name}の シールが ${tl}に しんか した！`;
   }
+  /* もくひょう クリア・シール の おしらせ は、がめん の てまえ に かさねて だす（もんだい を したに おしださない ため）。
+     ほかの おしらせ・こたえの せつめい が でて いる あいだ と、ます けいさん の とちゅう は まつ。
+     でて いる あいだ は つぎの もんだい に すすまない（calmGate） */
+  function popWhenFree(show){
+    if(nkModalOpen || tourOn || (mode==="grid" && G && G.running) || document.querySelector(".nk-modal:not([hidden]),.miss-pop:not([hidden]),#overlay:not([hidden])")){ setTimeout(()=>popWhenFree(show), 200); return; }
+    show();
+  }
+  const POP_BUTTONS = () => [{label:"もっと やる"}, {label:"スタンプを みる", ghost:true, onClick:()=>{ setTimeout(()=>{ setMode("zukan"); zkShow("month"); }, 0); }}];
   function showStickerBanner(){
-    const ps = pendingSticker; if(!ps) return; pendingSticker = null;
-    const bn=$("goalBanner");
-    bn.classList.add("evo");
-    $("gbIcon").innerHTML = stickerFlip(ps, 110);
-    flipWatch($("gbIcon"));
-    $("gbTitle").textContent = ps.first ? "シール ゲット！" : "シールが しんか した！";
-    const nx = STK_TIERS.find(x=>x.n>tierByKey(ps.tier).n), dn = (stats.days[ps.dk]||{}).dn||0;
-    $("gbSub").textContent = `${stickerMessage(ps)}${nx ? `　あと ${Math.max(1,nx.n-dn)}もんで ${nx.label}` : "　きょうは さいこう ランク！"}`;
-    bn.hidden=false;
-    setPets("wow","wow");
-    say(pick(["cat","dog"]), stickerMessage(ps));
-    bn.scrollIntoView({behavior:"smooth", block:"center"});
+    popWhenFree(()=>{
+      const ps = pendingSticker; if(!ps) return; pendingSticker = null;
+      const nx = STK_TIERS.find(x=>x.n>tierByKey(ps.tier).n), dn = (stats.days[ps.dk]||{}).dn||0;
+      nkModal({pic:`<div class="gb-stamp evo">${stickerFlip(ps, 130)}</div>`, title: ps.first ? "シール ゲット！" : "シールが しんか した！",
+        text:`${stickerMessage(ps)}<br>${nx ? `あと ${Math.max(1,nx.n-dn)}もんで ${nx.label}` : "きょうは さいこう ランク！"}`, buttons:POP_BUTTONS()});
+      flipWatch($("nkMPic"));
+      setPets("wow","wow");
+      say(pick(["cat","dog"]), stickerMessage(ps));
+    });
   }
 
   /* ---------- せいかいの わりあい で ひとこと ----------
@@ -3749,7 +3748,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     renderGoal();
     if(goal){
       if(mode==="grid" && G && G.running) pendingEvent = true;
-      else setTimeout(showGoalBanner, 950);
+      else setTimeout(showGoalBanner, 800);   // つぎの もんだい（0.9びょう あと から）が でる まえ に だす
       nkGoalDay();
     }
   }
@@ -3757,16 +3756,13 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   function showGoalBanner(){
     pendingEvent = false;
     if(pendingSticker) return;   // シールの おしらせを ゆうせん
-    const s = streakDays();
-    const bn = $("goalBanner");
-    bn.classList.remove("evo");
-    $("gbIcon").innerHTML = PAW;
-    $("gbTitle").textContent = "きょうの もくひょう クリア！";
-    $("gbSub").textContent = `${s>=2 ? `${s}にち つづけて できたよ！` : ""}ここで おわっても いいし、もっと やっても いいよ`;
-    bn.hidden = false;
-    setPets("happy","happy");
-    say(pick(["cat","dog"]), "スタンプ ぽん！きょうも よく がんばったね");
-    bn.scrollIntoView({behavior:"smooth", block:"center"});
+    popWhenFree(()=>{
+      const s = streakDays();
+      nkModal({pic:`<div class="gb-stamp">${PAW}</div>`, title:"きょうの もくひょう クリア！",
+        text:`${s>=2 ? `${s}にち つづけて できたよ！<br>` : ""}ここで おわっても いいし、<br>もっと やっても いいよ`, buttons:POP_BUTTONS()});
+      setPets("happy","happy");
+      say(pick(["cat","dog"]), "スタンプ ぽん！きょうも よく がんばったね");
+    });
   }
 
   /* ---------- とくべつ シール ----------
@@ -4055,8 +4051,6 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   ["pointerup", "pointercancel"].forEach(t=>document.addEventListener(t, e=>{ if(e.pointerType !== "mouse") tiltOff(); }, {passive:true}));
   document.addEventListener("pointerout", e=>{ if(tiltEl && !(e.relatedTarget && tiltEl.contains(e.relatedTarget)) && tiltEl.contains(e.target)) tiltOff(); }, {passive:true});
   window.addEventListener("scroll", ()=>{ if(tiltEl && !tiltEl.matches(":hover")) tiltOff(); }, {passive:true});
-  $("gbStamp").addEventListener("click", ()=>{ $("goalBanner").hidden=true; setMode("zukan"); zkShow("month"); });
-  $("gbGo").addEventListener("click", ()=>{ $("goalBanner").hidden=true; });
 
 
   // え を ながおし・みぎクリック しても ブラウザの メニュー（プレビュー）を ださない
@@ -5026,9 +5020,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   }
   function ckAfter(){
     clearTimeout(ckNextTimer);
-    if(calmGate(ckAfter)) return;
-    if(ckRound.length >= CK_ROUND){ ckFinish(); return; }
-    ckNext(); if(pendingSticker) showStickerBanner();
+    const last = ckRound.length >= CK_ROUND;
+    if(!last && pendingSticker) showStickerBanner();
+    if(calmGate(ckAfter, last)) return;
+    if(last) ckFinish(); else ckNext();
   }
   function ckFinish(){
     const okN = ckRound.filter(r=>r.ok).length;
@@ -5625,7 +5620,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   /* ---------- かんじ（なかみ は kanji/kanji.js）。もくひょう・シール・なかま・あそぶ じかん は ここと おなじ ものを つかう ---------- */
   const KJ = window.KanjiCourse({
     stats: () => stats, saveStats, onAnswered, stickerStep, tlGate, say, setPets, mcOn, mcLine, pickCheer, logSession,
-    pendingSticker: () => pendingSticker, showStickerBanner,
+    pendingSticker: () => pendingSticker, showStickerBanner, popOpen: () => nkModalOpen,
     pushHistory(e){ histPut(e); }
   });
   // おなじ rid（おなじ かい）の きろく が あれば うわがき（とちゅう の きろく → おわった きろく）。なければ あたらしく いれる
@@ -5640,7 +5635,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   /* ---------- えいご（なかみ は eigo/eigo.js）。もくひょう・シール・なかま・あそぶ じかん・いったん おちつこう は ここと おなじ ものを つかう ---------- */
   const EG = window.EigoCourse({
     stats: () => stats, saveStats, onAnswered, stickerStep, tlGate, say, setPets, mcOn, mcLine, pickCheer, logSession, calmNote, calmGate,
-    pendingSticker: () => pendingSticker, showStickerBanner,
+    pendingSticker: () => pendingSticker, showStickerBanner, popOpen: () => nkModalOpen,
     pushHistory(e){ histPut(e); }
   });
 
@@ -5667,7 +5662,6 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     $("homeMain").hidden = !h; $("navbar").hidden = h;
     document.body.classList.toggle("course", !h);   // もんだいの がめんは つめて スクロールを へらす
     window.scrollTo({top:0});
-    $("goalBanner").hidden = true;
     $("drillTop").hidden=!d; $("drillMain").hidden=!d;
     $("gridTop").hidden=!g; $("gridMain").hidden=!g;
     $("zukanMain").hidden=!z;

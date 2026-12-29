@@ -3,7 +3,7 @@
      （アルファベット の おおもじ・こもじ あて は 2026-12-22 に やめた。もじ は「もじを かく」で おぼえる）
    ・もじを かく：アルファベット（おおもじ・こもじ 52もじ）を 4ほん せん の うえで「なぞる → みて かく → みないで かく」。1かい 5もじ。
      かんじ と おなじ く、なぞる は れんしゅう で かぞえず、みて かく・みないで かく を 1かい 1もん と かぞえる（1もじ で 2もん）。
-   ・たんごを かく：えもじ の ついた みじかい たんご（こもじ）を、えいご の ノート の ように 4ほん せん の おび に まるごと「なぞる → みて かく」。
+   ・たんごを かく：え の ついた みじかい たんご（こもじ）を、えいご の ノート の ように 4ほん せん の おび に まるごと「なぞる → みて かく」。
      1かい 4たんご。みて かく の 1かい を 1もん と かぞえる。つづり を おぼえて かく のは 1ねんせい には むずかしい ので、みないで かく は ない。
      はんてい は かんじ と おなじ もの（window.WriteJudge）。かきかた が なんとおり か ある もじ は どれ でも よい。
    ・こえ は ださない（ひょうじ した とき に よみあげない・「きく」ボタン も ない）。
@@ -47,24 +47,33 @@
       speechSynthesis.speak(u);
     }catch(e){}
   }
+  // たんご の え（eigo/img/<えいご>.webp）。よみこめない とき は いみ（ひらがな）が でる。え を かえたら IMG_V も かえる
+  const IMG_V = "202612301600";
+  const picSrc = w => `eigo/img/${w}.webp?v=${IMG_V}`;
+  const pic = it => it.j ? `<span class="eg-emo"><img src="${picSrc(it.w)}" alt="${it.j}" draggable="false"></span>` : "";
+  // もんだい が でた とき に え が おくれない ように、はじめて ひらいた とき に まとめて よんで おく
+  let preloaded = null;
+  const preload = () => { if(!preloaded) preloaded = WORDS.map(x=>{ const i = new Image(); i.src = picSrc(x.w); return i; }); };
   const letterYomi = c => (NAMES[c.toUpperCase()] || ["",""])[1];
-  const wordFor = c => WORDS.find(x=>/^[a-z]/.test(x.w) && x.w[0] === c.toLowerCase() && !/^\d/.test(x.e));
+  const wordFor = c => WORDS.find(x=>/^[a-z]/.test(x.w) && x.w[0] === c.toLowerCase() && x.c !== "number");
 
   /* ---------- えらぶ もんだい を つくる ---------- */
+  // いろ は「なにいろ？」と きく。せまい がめん では まんなか の くうはく だけ で おる（ほか は おらない くうはく）
+  const ASK_COLOR = "この\u00A0いろは\u00A0なにいろ？ えいごで\u00A0こたえてね";
   const WORD_KINDS = ["pic2word","listen2pic","word2pic"];
   function wordOthers(it, n){
     const same = shuffle(WORDS.filter(x=>x.c===it.c && x.w!==it.w && x.j!==it.j));
-    const more = shuffle(WORDS.filter(x=>x.c!==it.c && x.w!==it.w && x.j!==it.j && x.e!==it.e));
+    const more = shuffle(WORDS.filter(x=>x.c!==it.c && x.w!==it.w && x.j!==it.j));
     return [...same, ...more].slice(0, n);
   }
   function makeWord(kind, it){
-    const ex = `<span class="eg-wex"><span class="eg-emo">${it.e}</span><b class="eg-w">${esc(it.w)}</b><small>${it.j}</small></span>`;
-    if(kind==="pic2word") return {kind, key:"w:"+it.w, tag:"えを みて えらぼう", q:`<span class="eg-emo eg-big">${it.e}</span>`, ask:"えいごで なんと いう？",
+    const ex = `<span class="eg-wex">${pic(it)}<b class="eg-w">${esc(it.w)}</b><small>${it.j}</small></span>`;
+    if(kind==="pic2word") return {kind, key:"w:"+it.w, tag:"えを みて えらぼう", q:`<span class="eg-big">${pic(it)}</span>`, ask:it.c==="color" ? ASK_COLOR : "えいごで なんと いう？",
       sayText:it.w, choices:shuffle([it, ...wordOthers(it, 2)]).map(x=>({v:x.w, label:x.w, cls:"eg-word"})), ans:it.w, explain:ex, item:it.w};
     if(kind==="listen2pic") return {kind, key:"w:"+it.w, tag:"きいて えらぼう", q:`<span class="eg-ear" aria-hidden="true">👂</span>`, ask:"きこえた ものは どれ？", auto:true,
-      sayText:it.w, choices:shuffle([it, ...wordOthers(it, 3)]).map(x=>({v:x.w, label:x.e, cls:"emoji eg-emo"})), ans:it.w, explain:ex, item:it.w};
+      sayText:it.w, choices:shuffle([it, ...wordOthers(it, 3)]).map(x=>({v:x.w, html:pic(x), cls:"eg-pic"})), ans:it.w, explain:ex, item:it.w};
     return {kind, key:"w:"+it.w, tag:"よんで えらぼう", q:`<span class="eg-w eg-big2">${esc(it.w)}</span>`, ask:"どれの こと かな？",
-      sayText:it.w, choices:shuffle([it, ...wordOthers(it, 3)]).map(x=>({v:x.w, label:x.e, cls:"emoji eg-emo"})), ans:it.w, explain:ex, item:it.w};
+      sayText:it.w, choices:shuffle([it, ...wordOthers(it, 3)]).map(x=>({v:x.w, html:pic(x), cls:"eg-pic"})), ans:it.w, explain:ex, item:it.w};
   }
   window.EigoCourse = function(api){
     const $ = id => document.getElementById(id);
@@ -169,10 +178,10 @@
       $("egQ").innerHTML = q.q; $("egAsk").textContent = q.ask;
       $("egFb").innerHTML = "";
       const ch = $("egCh"); ch.innerHTML = "";
-      ch.style.gridTemplateColumns = `repeat(${q.choices.length===3 && !/eg-emo/.test(q.choices[0].cls) ? 1 : q.choices.length===3 ? 3 : 2},1fr)`;
+      ch.style.gridTemplateColumns = `repeat(${q.choices.length===3 && !/eg-pic/.test(q.choices[0].cls) ? 1 : q.choices.length===3 ? 3 : 2},1fr)`;
       q.choices.forEach((c,i)=>{
         const b = document.createElement("button"); b.type = "button";
-        b.className = "choice " + (c.cls||""); b.textContent = c.label; b.dataset.v = c.v; b.dataset.i = i+1;
+        b.className = "choice " + (c.cls||""); if(c.html) b.innerHTML = c.html; else b.textContent = c.label; b.dataset.v = c.v; b.dataset.i = i+1;
         b.addEventListener("click", ()=>answer(c.v, b));
         ch.appendChild(b);
       });
@@ -216,9 +225,10 @@
     function after(){
       clearTimeout(nextTimer);
       if(!active) return;
-      if(api.calmGate(after)) return;
-      if(round.length >= ROUND){ finishQ(); return; }
-      nextQ(); if(api.pendingSticker()) api.showStickerBanner();
+      const last = round.length >= ROUND;
+      if(!last && api.pendingSticker()) api.showStickerBanner();   // さきに みせて、とじて から つぎの もんだい
+      if(api.calmGate(after, last)) return;
+      if(last) finishQ(); else nextQ();
     }
     const KIND_NAME = {pic2word:"絵→英語", listen2pic:"聞いて絵を選ぶ", word2pic:"英語を読んで絵を選ぶ"};
     const itemText = r => r.item;
@@ -285,7 +295,7 @@
     }
     const rankLetters = () => rank(W_ORDER, egStat().wr || {});
     const rankWords = () => { const t = egStat(); return rank(W_WORDS.map(x=>x.w), t.ww || (t.ww = {})); };
-    const wordOf = w => W_WORDS.find(x=>x.w===w) || {e:"", w, j:"", k:""};
+    const wordOf = w => W_WORDS.find(x=>x.w===w) || {w, j:"", k:""};
     // UW・UH：かく ところ の よこ・たて の ながさ（109 の ます の たんい）。STRIPS：4ほん せん の おび の うえ の はし。KU：1たんい の がめん の おおきさ（px）
     const SG = 16;   // stack の とき の おび と おび の あいだ
     let wlist = [], wi = 0, st = 0, wres = [], w = null, ink = null, pid = null, anim = null, wTimer = null, UW = 109, UH = 109, STRIPS = [0], KU = 2.4, traced = null;
@@ -418,12 +428,12 @@
     function wEx(k){
       if(isWW()){
         const it = wordOf(k);
-        return `<span class="eg-emo">${it.e}</span><span class="eg-wcell"><b class="eg-let">${esc(it.w)}</b><small>${it.k || ""}</small></span>`;
+        return `${pic(it)}<span class="eg-wcell"><b class="eg-let">${esc(it.w)}</b><small>${it.k || ""}</small></span>`;
       }
       const up = k===k.toUpperCase(), wd = wordFor(k), nm = letterYomi(k);
       const kindT = up ? "おおもじ" : "こもじ";
-      if(st===2) return `<span class="eg-wq">「${nm}」の ${kindT}</span>${wd ? `<span class="eg-emo">${wd.e}</span>` : ""}`;
-      return `<span class="eg-wl eg-let">${k}</span><span class="eg-wq">「${nm}」の ${kindT}</span>${wd ? `<span class="eg-emo">${wd.e}</span><span class="eg-w">${esc(wd.w)}</span>` : ""}`;
+      if(st===2) return `<span class="eg-wq">「${nm}」の ${kindT}</span>${wd ? pic(wd) : ""}`;
+      return `<span class="eg-wl eg-let">${k}</span><span class="eg-wq">「${nm}」の ${kindT}</span>${wd ? `${pic(wd)}<span class="eg-w">${esc(wd.w)}</span>` : ""}`;
     }
     function wSteps(){ $("egSteps").querySelectorAll("i").forEach((el,i)=>{ el.className = i<st ? "done" : i===st ? "now" : ""; }); track(); }
     function startWrite(){
@@ -472,10 +482,12 @@
     }
     function wAfter(){
       if(!active || !isW()) return;
-      if(st < (isWW() ? 1 : 2)) st++; else { st = 0; wi++; }
-      if(wi >= wlist.length){ finishW(); return; }
+      const end = st >= (isWW() ? 1 : 2), last = end && wi >= wlist.length-1;
+      if(!last && api.pendingSticker()) api.showStickerBanner();
+      if(!last && api.popOpen()){ clearTimeout(wTimer); wTimer = setTimeout(wAfter, 200); return; }   // ポップアップ を とじて から つぎへ
+      if(end){ st = 0; wi++; } else st++;
+      if(last){ finishW(); return; }
       startWrite();
-      if(api.pendingSticker()) api.showStickerBanner();
     }
     function finishW(){
       w = null; traced = null; showView("r"); wSteps();
@@ -486,7 +498,7 @@
       $("egRScore").innerHTML = "";
       // けっか：もじ は みないで かく、たんご は みて かく
       const last = i => { const x = wres[i].find(x=>x.st===(ww ? 1 : 2)); return x ? x.g : null; };
-      $("egRList").innerHTML = wlist.map((k,i)=>{ const g = last(i); return `<span class="kj-ri ${g ? "g-"+g : ""}"><b class="eg-let">${ww ? `${wordOf(k).e} ${k}` : k}</b><small>${g ? GR[g].short : ""}</small></span>`; }).join("");
+      $("egRList").innerHTML = wlist.map((k,i)=>{ const g = last(i); return `<span class="kj-ri ${g ? "g-"+g : ""}"><b class="eg-let">${ww ? `${pic(wordOf(k))} ${k}` : k}</b><small>${g ? GR[g].short : ""}</small></span>`; }).join("");
       const c = g => done.filter(x=>x.g===g).length;
       const SN = ["なぞる","見て書く","見ないで書く"];
       const f = [ww
@@ -510,7 +522,7 @@
 
     /* ---------- はじめる・やめる ---------- */
     function start(){
-      savePartial();
+      savePartial(); preload();
       active = true; logged = false; clearTimeout(nextTimer); clearTimeout(wTimer); cancelAnimationFrame(anim); anim = null;
       markArea(); round = []; cur = null; w = null; wlist = []; rid = Date.now().toString(36);
       $("egPop").hidden = true;
@@ -539,12 +551,11 @@
        picks：こども が「えらぶ」で えらんだ もの（おまかせ は null）。「もういちど」で また えらぶ とき、まえ に えらんだ もの に しるし が つく */
     let picks = null;
     const CAT_NAME = {animal:"どうぶつ", food:"たべもの", color:"いろ", number:"かず", ride:"のりもの", body:"からだ", nature:"しぜん"};
-    const emo = x => /^\d+$/.test(x.e) ? `<span class="eg-dig num">${x.e}</span>` : `<span class="eg-emo">${x.e}</span>`;
     // かく まえ：おまかせ か えらぶ（たんご は なかま ごと、EIGO_WORDS の じゅん）
     function choose(){
       const ww = isWW(), wset = new Set(W_WORDS.map(x=>x.w));
       const groups = ww
-        ? Object.keys(CAT_NAME).map(c=>({label:CAT_NAME[c], items:EIGO_WORDS.filter(x=>x.c===c && wset.has(x.w)).map(x=>({v:x.w, html:`${emo(x)}<b class="eg-let">${x.w}</b>`}))})).filter(g=>g.items.length)
+        ? Object.keys(CAT_NAME).map(c=>({label:CAT_NAME[c], items:EIGO_WORDS.filter(x=>x.c===c && wset.has(x.w)).map(x=>({v:x.w, html:`${pic(x)}<b class="eg-let">${x.w}</b>`}))})).filter(g=>g.items.length)
         : [{label:"おおもじ", items:UPPER.split("").map(k=>({v:k, html:`<b class="eg-let">${k}</b>`}))}, {label:"こもじ", items:LOWER.split("").map(k=>({v:k, html:`<b class="eg-let">${k}</b>`}))}];
       api.setPets(null,null); api.say(pick(["cat","dog"]), ww ? "どの たんごを かく？ おまかせ でも いいよ" : "どの もじを かく？ おまかせ でも いいよ");
       window.ItemPicker.mount($("egPick"), {what: ww ? "たんご" : "もじ", autoNote: ww ? `${WW_ROUND}つ` : `${W_ROUND}もじ`, groups, selected: picks || [],
@@ -595,7 +606,7 @@
       </div>`;
     document.body.appendChild(noteEl);
     let noteSel = null;
-    const tileLabel = k => k.length > 1 ? `${emo(wordOf(k))}<b class="eg-let">${k}</b>` : `<b class="eg-let">${k}</b>`;
+    const tileLabel = k => k.length > 1 ? `${pic(wordOf(k))}<b class="eg-let">${k}</b>` : `<b class="eg-let">${k}</b>`;
     function noteRender(){
       const body = $("egnBody"), has = noteKeys();
       if(noteSel && notes[noteSel]){
@@ -603,7 +614,7 @@
         const pv = many ? has[(at - 1 + has.length) % has.length] : null, nx = many ? has[(at + 1) % has.length] : null;
         const it = noteSel.length > 1 ? wordOf(noteSel) : null;
         body.innerHTML = `<div class="eg-nav"><button type="button" class="kn-back" id="egnList">← いちらん</button>${many ? `<button type="button" class="kn-back eg-prev" id="egnPrev" aria-label="まえ">‹ まえ</button><button type="button" class="kn-back" id="egnNext" aria-label="つぎ">つぎ ›</button>` : ""}</div>
-          <h3 class="kn-k eg-let">${it ? `${emo(it)} ` : ""}${esc(noteSel)}${it && it.k ? `<small class="eg-nk">${it.k}</small>` : ""}</h3>
+          <h3 class="kn-k eg-let">${it ? `${pic(it)} ` : ""}${esc(noteSel)}${it && it.k ? `<small class="eg-nk">${it.k}</small>` : ""}</h3>
           ${a.length > 1 ? `<div class="kn-cmp eg-cmp">${fig(first, "はじめて")}<span class="kn-arr" aria-hidden="true">→</span>${fig(last, "いま")}</div>`
             : `<div class="kn-cmp eg-cmp">${fig(first, "はじめて")}</div><p class="kn-sub">また かくと、くらべられるよ</p>`}
           <h4 class="kn-h">ぜんぶ（${a.length}まい）</h4><div class="kn-list eg-list">${[...a].reverse().map(e=>fig(e)).join("")}</div>`;

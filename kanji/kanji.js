@@ -420,11 +420,12 @@
     }
     function after(){
       if(!active) return;
-      if(st < STAGES.length-1){ st++; }
-      else { st = 0; ri++; }
-      if(ri >= round.length){ finish(); return; }
+      const end = st >= STAGES.length-1, last = end && ri >= round.length-1;
+      if(!last && api.pendingSticker()) api.showStickerBanner();
+      if(!last && api.popOpen()){ clearTimeout(timer); timer = setTimeout(after, 200); return; }   // ポップアップ を とじて から つぎへ
+      if(end){ st = 0; ri++; } else st++;
+      if(last){ finish(); return; }
       startWrite();
-      if(api.pendingSticker()) api.showStickerBanner();
     }
     /* ---------- おうちの方へ の きろく ----------
        5じ かきおわった とき と、とちゅう で やめた とき（ほかの がめん に うつる・アプリ を とじる・かくれる）に のこす。

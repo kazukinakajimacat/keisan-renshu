@@ -1,7 +1,9 @@
 /* えいご（eigo/eigo.js）。いろ・もじ は index.html の :root の ものを つかう。かく れんしゅう の ぶひん は kanji/kanji.css の kj- を つかう */
 .ti-eigo{background:color-mix(in srgb,#7453D6 14%,transparent);color:#7453D6;font-size:22px;letter-spacing:.02em;font-family:"Arial Rounded MT Bold","Helvetica Rounded",Arial,sans-serif}
 .eg-let,.eg-w,.choice.eg-let,.choice.eg-word{font-family:"Andika","Century Gothic","Avenir Next","Arial Rounded MT Bold",Arial,sans-serif;letter-spacing:.02em}
-.eg-emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+/* たんご の え。おおきさ は まわり の もじ の おおきさ（font-size）に あわせる */
+.eg-emo{display:inline-flex;align-items:center;justify-content:center;line-height:1;vertical-align:middle}
+.eg-emo img{display:block;width:1.2em;height:1.2em;object-fit:contain;-webkit-user-drag:none;user-select:none}
 #eigoTop .levels.eg-area{grid-template-columns:repeat(3,1fr)!important}   /* index.html の .levels:not(.gk)（4れつ）より つよく */
 .eg-area .lv{display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2}
 .eg-area .eg-as{font-size:15px}
@@ -20,7 +22,8 @@
 .choices.eg-choices{gap:10px}
 .choice.eg-let{font-size:clamp(36px,11vw,52px);padding:8px 0}
 .choice.eg-word{font-size:clamp(24px,7vw,32px);padding:12px 0}
-.choice.eg-emo{font-size:clamp(40px,12vw,56px);padding:6px 0}
+.choice.eg-pic{display:flex;align-items:center;justify-content:center;min-height:78px;font-size:clamp(40px,12vw,56px);padding:6px 0}
+.choice.eg-pic .eg-emo img{width:1.45em;height:1.45em}
 .eg-wex{display:flex;flex-direction:column;align-items:center;gap:2px}
 .eg-wex .eg-emo{font-size:52px;line-height:1.1}
 .eg-wex .eg-w{font-size:30px;font-weight:900}
@@ -44,9 +47,18 @@ body.course .eg-q{min-height:72px}
 body.course .eg-big{font-size:clamp(60px,18vw,90px)}
 body.course .eg-ask{font-size:17px}
 body.course .choice.eg-let{font-size:clamp(32px,10vw,46px);padding:6px 0}
-body.course .choice.eg-emo{font-size:clamp(36px,11vw,50px);padding:4px 0}
+body.course .choice.eg-pic{font-size:clamp(36px,11vw,50px);padding:4px 0}
 @media (max-width:520px){
   .eg-area .lv{font-size:12px!important;padding:4px 1px!important;letter-spacing:-.04em}
+}
+/* がめん の たかさ が ひくい とき：もんだい から こたえ まで を 1がめん に おさめる */
+@media (max-height:780px){
+  body.course .eg-card{gap:6px}
+  body.course .choice.eg-word{padding:7px 0}
+}
+@media (max-height:700px) and (min-width:521px){
+  body.course .eg-big{font-size:64px}
+  body.course .choice.eg-pic{min-height:70px}
 }
 /* えいご ノート・えいご ずかん */
 .eg-cmp .kn-f{flex:0 1 240px;min-width:0}
@@ -84,4 +96,3 @@ body.course .choice.eg-emo{font-size:clamp(36px,11vw,50px);padding:4px 0}
 .eg-zt.g-kanpeki{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
 .eg-zt.g-iine{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--surface))}
 .eg-zt.g-oshii{border-color:var(--ng);background:color-mix(in srgb,var(--ng) 12%,var(--surface))}
-.eg-dig{font-size:18px;font-weight:900;line-height:1}
