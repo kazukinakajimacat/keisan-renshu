@@ -8,6 +8,7 @@
 <script src="stickers/stickers.js?v=202611032340"></script>
 <script src="nakama/nakama.js?v=202611032340"></script>
 <script src="clock/clock.js?v=202611032340"></script>
+<script src="chars/pets.js?v=202612300023"></script>
 <script src="drill/patterns.js?v=202611081340"></script>
 <script src="kanji/strokes.js?v=202611032340"></script>
 <script src="kanji/kanji.js?v=202612230230"></script>
@@ -995,6 +996,11 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
 .pet{width:88px;flex:0 0 88px;display:flex;flex-direction:column;align-items:center;gap:0}
 .pet .pet-face{width:88px;height:88px;position:relative}
 .pet .pet-face img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* みー・ころ の りったい の うごき（chars/pets.js）。live の あいだ は キャンバス が え の かわり。うえと よこ は はねる ぶん ひろい */
+.pet-3d{position:absolute;left:-12.5%;top:-22.5%;width:125%;height:125%;pointer-events:none;visibility:hidden}
+.buddies .pet .pet-face.live{animation:none}
+.pet .pet-face.live img{visibility:hidden}
+.pet .pet-face.live .pet-3d{visibility:visible}
 .pet .name{font-size:13px;font-weight:700;color:var(--muted);margin-top:-2px}
 .pet .f-h,.pet .f-s,.pet .f-b{display:none}
 .pet.happy .f-n,.pet.sad .f-n,.pet.wow .f-n{display:none}
@@ -1449,6 +1455,12 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
 
   const catEl=$("cat"), dogEl=$("dog"), bubbleEl=$("bubble");
   catEl.innerHTML=CAT_SVG; dogEl.innerHTML=DOG_SVG;
+  // りったい の うごき（chars/pets.js）。MC の なかま の ときは つかわない
+  function mountPets(on){
+    if(!window.PetMotion) return;
+    if(on){ PetMotion.mount(catEl, "mii"); PetMotion.mount(dogEl, "koro"); }
+    else { PetMotion.unmount(catEl); PetMotion.unmount(dogEl); }
+  }
   // 20もん おわった ときの え（まいかい ランダム。つづけて おなじ えは ださない）
   const CHEER = Array.from({length:11}, (_,i)=>`chars/cheer/cheer${String(i+1).padStart(2,"0")}.webp`);
   const CHEER_KEY = "sansu-drill-cheer-v1";
@@ -1474,6 +1486,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     void catEl.offsetWidth; // アニメーションを毎回やり直す
     if(cat) catEl.classList.add(cat);
     if(dog) dogEl.classList.add(dog);
+    if(window.PetMotion){ PetMotion.play(catEl, cat); PetMotion.play(dogEl, dog); }
   }
   function say(who, text){
     if(mcOn()){ who = "cat"; text = mcNeutral(text); }
@@ -1509,6 +1522,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const c = mcChar();
     catEl.innerHTML = c ? mcHTML(c) : CAT_SVG;
     dogEl.hidden = !!c;
+    mountPets(!c);
   }
 
   /* ---------- 出題パターン ---------- */
