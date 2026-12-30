@@ -48,7 +48,7 @@
     }catch(e){}
   }
   // たんご の え（eigo/img/<えいご>.webp）。よみこめない とき は いみ（ひらがな）が でる。え を かえたら IMG_V も かえる
-  const IMG_V = "202612301600";
+  const IMG_V = "202612301700";
   const picSrc = w => `eigo/img/${w}.webp?v=${IMG_V}`;
   const pic = it => it.j ? `<span class="eg-emo"><img src="${picSrc(it.w)}" alt="${it.j}" draggable="false"></span>` : "";
   // もんだい が でた とき に え が おくれない ように、はじめて ひらいた とき に まとめて よんで おく
@@ -126,6 +126,7 @@
     function markArea(){ top.querySelectorAll("[data-eg]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.eg===area ? "true" : "false")); }
     top.querySelectorAll("[data-eg]").forEach(b=>b.addEventListener("click", ()=>{
       if(b.dataset.eg===area) return;
+      savePartial();   // とちゅう の ぶん は、かえる まえ の コース の なまえ で のこす
       area = b.dataset.eg; try{ localStorage.setItem(AREA_KEY, area); }catch(e){}
       picks = null; start();
       const w = pick(["cat","dog"]);
