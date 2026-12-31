@@ -3783,9 +3783,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
 
   /* ---------- とくべつ シール ----------
      なにかを たっせい した ときに もらえる シール。もらって はじめて シール ちょうに でる
-     （まだの ぶんは みせない。なんまい あるかも みせない）。いまは つぎの 2しゅるい：
+     （まだの ぶんは みせない。なんまい あるかも みせない）。いまは：
        ・これまでの せいかい（いろいろ・ます・とけい ぜんぶ）が 1000もん ふえる ごとに 1まい（10000もん まで）
        ・すらすら ずかんが ぜんぶ きらきらに なった とき（たしざん／ひきざん／りょうほう）
+       ・きまった ひ の プレゼント（おしょうがつ。from・until）
      あたらしい しゅるいは MS_LIST に たす。id は いちど きめたら かえない（もらった きろくに つかう）
      え は milestone/<img>.webp（おおきい）と <img>_s.webp（ちいさい）。みー と ころ だけを かく
      （まだ あって いない なかま を さきに みせない ため） */
@@ -3805,7 +3806,12 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     // なかま 12しゅるい ぜんいん たびだった「つぎの ひ」に わたす きねんしゃしん（え は よこながの 3:2）
     {id:"nk_all", label:"ぜんいん", title:"ぜんいん しゅうごう！", alt:"12ひきの なかま ぜんいんの きねんしゃしん", img:"nk_all", wide:true,
       text:"12ひき ぜんいん そだてきった きみに、<br>ぜんいん しゅうごうの しゃしんを<br>プレゼント！",
-      ok:()=>{ const d = nkAllDoneDay(); return !!d && todayKey() > d; }}
+      ok:()=>{ const d = nkAllDoneDay(); return !!d && todayKey() > d; }},
+    // きせつ の プレゼント：from から until の まえ まで に ひらいた とき に わたす（たんまつ の とけい）
+    {id:"ny_2027", label:"2027", title:"あけまして おめでとう！", alt:"2027 あけまして おめでとう", img:"ny_2027",
+      text:"みー と ころ から<br>おとしだまの シールだよ！<br>ことしも いっしょに がんばろうね",
+      from:new Date(2027, 0, 1, 10, 0).getTime(), until:new Date(2027, 0, 8, 0, 0).getTime(),   // がんたん 10:00 〜 1がつ 7にち
+      ok(){ const t = Date.now(); return t >= this.from && t < this.until; }}
   ];
   // 12しゅるい ぜんぶ が はじめて たびだった ひ（まだ なら null）
   function nkAllDoneDay(){
@@ -5908,6 +5914,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   backfillSessions();   // まえの きろくを かずに して ひきつぐ（1かい だけ）
   nkTick(); renderNk(); msCheck(); accYday(); setTimeout(nkShowQueue, 900);
   document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") msCheck(); });   // ひらいた まま あさに なった ときも わたす
+  // ひらいて いる あいだ に プレゼント の じかん（from）に なったら、その とき に わたす。24にち より さき は setTimeout で まてない ので なにも しない
+  MS_LIST.forEach(it=>{ const w = (it.from||0) - Date.now(); if(w > 0 && w < 24*864e5) setTimeout(msCheck, w + 50); });
   applyMc(); if(mcOn()){ setPets(null,null); say("cat", mcLine("greeting")); }
   setLevel(level, false);
   renderHistory();
