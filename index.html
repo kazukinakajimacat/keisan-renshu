@@ -89,13 +89,13 @@ body.course .idk-btn{font-size:14px;padding:3px 14px}
 .msg.idk{color:var(--blue)}
 .miss-card.idk{border-color:var(--blue)}
 /* まちがい（いろいろ・とけい）と わからない は がめんの まんなか に だす */
-.sets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.set-btn{font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:10px 6px;cursor:pointer;color:var(--ink)}
-.set-btn b{font-size:15px;font-weight:900;text-align:center;line-height:1.35}
-.set-btn b i{font-style:normal;display:inline-block}
-.set-btn span{font-size:13px;font-weight:700;color:var(--muted)}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.set-btn{font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:10px 2px;cursor:pointer;color:var(--ink)}
+.set-btn b{font-size:clamp(11.5px,3.6vw,15px);font-weight:900;text-align:center;line-height:1.35}
+.set-btn i{font-style:normal;display:inline-block}
+.set-btn b i{display:block}
+.set-btn span{text-align:center;line-height:1.4;font-size:clamp(11px,3.3vw,13px);font-weight:700;color:var(--muted)}
 .set-btn:disabled{opacity:.45;cursor:default}
-.set-btn.wide{grid-column:1/-1}
 body.drill-set #drillTop .levels,body.drill-set #superNote,body.drill-set #drillTop .round-label,body.drill-set #track{display:none!important}
 .again{display:inline-block;margin-bottom:8px;font-size:14px;font-weight:700;color:var(--blue);background:var(--frame);border-radius:999px;padding:2px 12px}
 
@@ -1160,7 +1160,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     <div class="sets" id="setRow" hidden>
       <button type="button" class="set-btn" id="setIdk"><b><i>わからなかった</i> <i>もんだい</i></b><span id="setIdkN"></span></button>
       <button type="button" class="set-btn" id="setWeak"><b><i>にがて</i> <i>もんだい</i></b><span id="setWeakN"></span></button>
-      <button type="button" class="set-btn wide" id="setTodo"><b><i>まだの</i> <i>もんだい</i></b><span id="setTodoN"></span></button>
+      <button type="button" class="set-btn" id="setTodo"><b><i>まだの</i> <i>もんだい</i></b><span id="setTodoN"></span></button>
     </div>
   <!-- おうちの方へ：ボタン ひとつ。おすと ポップアップ（paModal）に 記録・むずかしさ・かんじ・更新情報・ご意見 が でる -->
   <button type="button" class="pa-open" id="paOpen" aria-haspopup="dialog"><span>おうちの方へ<em class="new" id="paNew" hidden>New</em></span><i aria-hidden="true">›</i></button>
@@ -2674,7 +2674,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     $("setRow").hidden = false;   // 0もん でも ボタンは だして おく（あることが わかる ように）
     $("setIdkN").textContent = ni ? `${ni}もん` : "いまは ないよ"; $("setIdk").disabled = !ni;
     $("setWeakN").textContent = nw ? `${nw}もん` : "いまは ないよ"; $("setWeak").disabled = !nw;
-    $("setTodoN").textContent = td ? `${rangeLabel(td.r)}の しきが あと ${td.list.length}こ` : "ぜんぶ シールが はれたよ"; $("setTodo").disabled = !td;
+    $("setTodoN").innerHTML = td ? `<i>${rangeLabel(td.r)}</i> <i>あと ${td.list.length}こ</i>` : "<i>ぜんぶ</i> <i>はれたよ</i>"; $("setTodo").disabled = !td;
   }
   // ちょうせん コーナー は えらんで いた むずかしさ に かかわらず「ふつう」で だす（じかんせいげん なし・ゆっくり とける）。
   // level は おぼえて おく ところ（localStorage）は かえず、おわったら もとに もどす
