@@ -343,7 +343,7 @@ window.PACK={"fuwarin_adult":["doze1","doze2","doze3","doze4","jump1","jump2","j
     night:  {win:"night",   tint:"night",   b:"夜中", at:1320, say:"ぐっすり ねて いるよ"}
   };
   const EGG_SAY = {morning:"たまごも あさを むかえたよ", day:"どんな こが うまれるかな", bath:"たまごも ぽかぽか", sleepy:"たまごも ねむたそう", night:"たまごも おやすみ ちゅう"};
-  const DAY = 1 + Math.floor(Math.random()*4);                             // 昼の 4まいは ひらくたびに どれか
+  const DAY = [1,3,4][Math.floor(Math.random()*3)];                        // 昼の えは ひらくたびに どれか。2は ぴょんと はねた え なので、とまって いると ういて みえる（おどる ときだけ つかう）
 
   /* ---- へやを くみたてる ---- */
   const room = $("room"), img = (src, cls) => { const i = new Image(); i.src = src; i.alt = ""; i.className = cls || ""; i.draggable = false; return i; };
