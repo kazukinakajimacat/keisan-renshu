@@ -16,6 +16,8 @@
 <script src="eigo/data.js?v=202612301400"></script>
 <script src="eigo/eigo.js?v=202612301700"></script>
 <link rel="stylesheet" href="eigo/eigo.css?v=202612301400">
+<script src="kakizome/kakizome.js?v=202701012149"></script>
+<link rel="stylesheet" href="kakizome/kakizome.css?v=202701012149">
 <meta name="apple-mobile-web-app-title" content="しゅぎょう">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4268,7 +4270,21 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     return {t:"heya", id:c.id, st:NK_STAGES[nkStage(c)], rest:miss >= 2 ? "2" : miss === 1 ? "1" : l && !nkStage(c) && c.start === T ? "egg" : "0", from, name:c.name || "", egg:"", read:true, box:heyaBox().length};
   }
   const heyaFrame = () => $("heyaMain").firstElementChild;
-  const heyaSend = more => { const f = heyaFrame(); if(f && f.dataset.ok) f.contentWindow.postMessage({...heyaState(), ...more}, "*"); };
+  const heyaSend = more => { const f = heyaFrame(); if(f && f.dataset.ok) { f.contentWindow.postMessage({...heyaState(), goal:KZ.pic(), goalOn:KZ.on(), hung:kzHung, ...more}, "*"); kzHung = false; } };
+  // ことしの もくひょう（なかみは kakizome/kakizome.js）：まいとし 1がつ 2か 9:00 から。きめると こやに かざる
+  let kzHung = false, kzAsked = "", kzT = null;
+  const KZ = window.Kakizome({stats:() => stats, save:saveStats, today:todayKey, lock:pageLock, done:() => { kzHung = true; mode === "heya" ? heyaSend() : setMode("heya"); }});
+  // まだ きめて いない あいだは、アプリを ひらく たびに トップの がめんで さそう（ひらいた ままの ときは 1にち 1かい）。ほかの おしらせが でて いたら、とじる まで まつ
+  function kzAsk(){
+    clearTimeout(kzT);
+    if(mode !== "home" || !KZ.todo() || KZ.isOpen() || kzAsked === todayKey()) return;
+    if(tourBusy() || tourOn || flipBusy() || pendingSticker){ kzT = setTimeout(kzAsk, 800); return; }
+    kzAsked = todayKey(); const n = KZ.count();
+    nkModal({pic:`<img class="nk-mimg pop" src="kakizome/scroll.webp?v=${window.Kakizome.VER}" alt="" draggable="false">`,
+      title:"ことしの もくひょう",
+      text: n ? `かいた かみが ${n}まい あるよ。<br>1まい えらんで、<br>ひとやすみごやに かざろう` : "ふでで かいて、<br>ひとやすみごやに かざろう",
+      buttons:[{label: n ? "えらぶ" : "かく", onClick:()=>{ KZ.view(); }}, {label:"あとで", ghost:true}]});
+  }
   function heyaOpen(){
     if(heyaFrame()){ heyaSend(); return; }
     // ?v= は、まえの へやが のこらない ように。アプリを 読みなおしても、なかの ページは 10ぷんほど ふるい ままに なる
@@ -4279,6 +4295,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     if(d.t === "heya-ready"){ f.dataset.ok = 1; heyaSend(); }
     else if(d.t === "heya-size" && d.h > 50) f.style.height = d.h + "px";
     else if(d.t === "heya-box") heyaShowBox();
+    else if(d.t === "heya-goal") KZ.view();
     else if(d.t === "heya-letter"){
       const l = heyaGone(); if(!l) return;
       const nm = escH(heyaName(l));
@@ -4622,7 +4639,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     const bw = $("nkMBtns"); bw.innerHTML = "";
     buttons.forEach(b=>{
       const el=document.createElement("button"); el.className = b.ghost ? "nk-ghost" : "next"; el.textContent = b.label;
-      el.addEventListener("click", ()=>{ if(b.onClick && b.onClick()===false) return; $("nkModal").hidden = true; nkModalOpen = false; if($("paModal").hidden) pageLock(false);
+      el.addEventListener("click", ()=>{ if(b.onClick && b.onClick()===false) return; $("nkModal").hidden = true; nkModalOpen = false; if($("paModal").hidden && !KZ.isOpen()) pageLock(false);
         if(mode==="drill" && current && $("overlay").hidden){ shownAt = performance.now(); startTimer(); }   // ひらいて いた じかんは かぞえない
         setTimeout(nkShowQueue, 300); });
       bw.appendChild(el);
@@ -5699,6 +5716,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     document.querySelectorAll(".md").forEach(b=>b.setAttribute("aria-pressed", b.dataset.md===m?"true":"false"));
     const g = m==="grid", z = m==="zukan", d = m==="drill", c = m==="clock", h = m==="home", kj = m==="kanji", eg = m==="eigo", hy = m==="heya";
     $("heyaMain").hidden = !hy; document.querySelector(".buddies").hidden = hy;
+    clearTimeout(kzT); if(h) kzT = setTimeout(kzAsk, 2000);
     $("homeMain").hidden = !h; $("navbar").hidden = h;
     document.body.classList.toggle("course", !h);   // もんだいの がめんは つめて スクロールを へらす
     window.scrollTo({top:0});
@@ -5931,9 +5949,10 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
 
   backfillSessions();   // まえの きろくを かずに して ひきつぐ（1かい だけ）
   nkTick(); renderNk(); msCheck(); accYday(); setTimeout(nkShowQueue, 900);
-  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") msCheck(); });   // ひらいた まま あさに なった ときも わたす
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ msCheck(); kzT = setTimeout(kzAsk, 2000); } });   // ひらいた まま あさに なった ときも わたす
   // ひらいて いる あいだ に プレゼント の じかん（from）に なったら、その とき に わたす。24にち より さき は setTimeout で まてない ので なにも しない
   MS_LIST.forEach(it=>{ const w = (it.from||0) - Date.now(); if(w > 0 && w < 24*864e5) setTimeout(msCheck, w + 50); });
+  kzT = setTimeout(kzAsk, 2000); { const w = KZ.wait(); if(w < 24*864e5) setTimeout(kzAsk, w + 50); }      // もくひょうは 1がつ 2か 9:00 から
   applyMc(); if(mcOn()){ setPets(null,null); say("cat", mcLine("greeting")); }
   setLevel(level, false);
   renderHistory();
