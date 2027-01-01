@@ -1,6 +1,6 @@
 // とけいの 計算の テスト（実行：node tests/clock.test.js）
 const assert = require("node:assert/strict");
-const { ClockMath: C, TimeSlot: TS } = require("../clock/clock.js");
+const { ClockMath: C, TimeSlot: TS, ClockFace: CF, clockSVG } = require("../clock/clock.js");
 
 const eq = (got, h, m, label) => assert.deepEqual(got, { h, m }, label);
 
@@ -66,5 +66,20 @@ assert.equal(TS.now(new Date(2026, 9, 9, 9, 0, 59)), "morning", "9:00:59 は ま
 assert.equal(TS.now(new Date(2026, 9, 9, 9, 1, 0)), "day");
 assert.equal(TS.now(new Date(2026, 9, 9, 21, 0, 59)), "sleepy");
 assert.equal(TS.now(new Date(2026, 9, 10, 5, 59, 59)), "night");
+
+// 時計の 絵がら：日がわり・2日 つづかない・4日の まわりで ぜんぶ 出る・おなじ日は いつでも おなじ
+const faceOn = i => CF.of(new Date(2027, 0, 1 + i));
+const faces = Array.from({ length: 1500 }, (_, i) => faceOn(i));
+for(let i = 1; i < faces.length; i++) assert.notEqual(faces[i], faces[i - 1], `${i}日め：2日 つづけて おなじ`);
+const off = (4 - Math.floor(Date.UTC(2027, 0, 1) / 864e5) % 4) % 4;
+for(let i = off; i + 4 <= faces.length; i += 4) assert.equal(new Set(faces.slice(i, i + 4)).size, 4, `${i}日め からの 4日`);
+assert.ok(new Set(Array.from({ length: 300 }, (_, i) => faces.slice(off + i * 4, off + i * 4 + 4).join())).size > 12, "じゅんばんが まざって いる");
+assert.equal(CF.of(new Date(2027, 0, 1, 0, 0, 0)), CF.of(new Date(2027, 0, 1, 23, 59, 59)));
+for(const face of CF.FACES){
+  const svg = clockSVG(3, 30, { face });
+  assert.equal((svg.match(/<text /g) || []).length, 12, `${face}：数字が 12こ`);
+  assert.ok(svg.includes('class="ck-hand-h" transform="rotate(105 100 100)"') && svg.includes('class="ck-hand-m" transform="rotate(180 100 100)"'), `${face}：はりの 角度`);
+  assert.ok(!/undefined|NaN/.test(svg));
+}
 
 console.log("clock tests: all passed");

@@ -2,6 +2,7 @@
   とけい（アナログ時計）の 共通パーツ
   ------------------------------------------------------------
   ・ClockMath … 時刻の計算（0〜719分に変換してから計算する）
+  ・ClockFace … 時計の 絵がら（日がわり）
   ・clockSVG  … 時計の絵（表示だけ）
   ・Clock     … 針を動かせる時計（ドラッグ＋ボタン）
   ブラウザでは window.ClockMath / window.clockSVG / window.Clock、
@@ -42,26 +43,77 @@
     now(d){ d = d || new Date(); return TimeSlot.of(d.getHours(), d.getMinutes()); }
   };
 
+  /* ---------- 時計の 絵がら（4しゅるい・日がわり） ----------
+     4日で 1まわり。まわりごとに じゅんばんを まぜ、おなじ 絵がらが 2日 つづかない ように する。
+     日づけだけで きまるので、おなじ日は どの 端末でも おなじ 絵がら */
+  const FACES = ["sky", "ring", "alarm", "night"];   // そらいろの ふち・いろの わっか・めざまし・よぞら
+  const ClockFace = {
+    FACES,
+    order(block){
+      let x = (Math.imul(block + 1, 0x9E3779B1) ^ 0x5BD1E995) >>> 0;
+      const rnd = () => { x = (x + 0x6D2B79F5) >>> 0; let t = Math.imul(x ^ (x >>> 15), x | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const l = FACES.slice();
+      for(let i = l.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+      return l;
+    },
+    of(d){
+      const n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), k = FACES.length, b = Math.floor(n / k);
+      const l = ClockFace.order(b), prev = ClockFace.order(b - 1);
+      if(l[0] === prev[k - 1]) [l[0], l[1]] = [l[1], l[0]];   // 1ばんめ と 2ばんめ だけ 入れかえる（さいごは かわらない）
+      return l[n - b * k];
+    },
+    today(){ return ClockFace.of(new Date()); }
+  };
+
   /* ---------- 時計の絵 ---------- */
-  // 数字は 1〜12 を すべて表示。短針は太く短い・長針は細く長い・中心に丸
+  // 数字は 1〜12 を すべて表示。短針は 赤で 太く短い・長針は 青で 細く長い・中心に丸。どの 絵がらも 中心は (100,100)
+  const at = (r, deg) => { const a = deg * Math.PI / 180; return [(100 + r * Math.sin(a)).toFixed(2), (100 - r * Math.cos(a)).toFixed(2)]; };
+  const disc = (r, fill) => `<circle cx="100" cy="100" r="${r}" fill="${fill}"/>`;
+  function ticks(t){
+    let s = "";
+    for(let i = 0; i < 60; i++){
+      const big = i % 5 === 0, p = at(big ? t.r5 : t.r1, i * 6), q = at(t.end, i * 6);
+      s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${big ? t.c5 : t.c1}" stroke-width="${big ? 3 : 1.4}" stroke-linecap="round"/>`;
+    }
+    return s;
+  }
+  function numbers(r, fill){
+    let s = "";
+    for(let n = 1; n <= 12; n++){ const p = at(r, n * 30); s += `<text x="${p[0]}" y="${p[1]}" class="ck-num" fill="${fill}">${n}</text>`; }
+    return s;
+  }
+  // はりの まわりに 細い ふち（edge）を つけて、かさなっても 2本に 見える ように する
+  function hand(cls, deg, len, tail, w, col, edge){
+    const l = `x1="100" y1="${100 + tail}" x2="100" y2="${100 - len}"`;
+    return `<g class="${cls}" transform="rotate(${deg} 100 100)" stroke-linecap="round"><line ${l} stroke="${edge}" stroke-width="${w + 2}"/><line ${l} stroke="${col}" stroke-width="${w}"/></g>`;
+  }
+  const RING = ["#FFD0CB","#FFDDBF","#FFEBB0","#E6F0B4","#C9EBC6","#BDEBDD","#BCE6EE","#C2DBF7","#CFD0F8","#DFCBF5","#F2CBEC","#FFCBDC"];   // 1じ〜12じ
+  const ringArt = () => RING.map((c, i) => { const p = at(98, i * 30 + 15), q = at(98, i * 30 + 45);
+    return `<path d="M100 100L${p[0]} ${p[1]}A98 98 0 0 1 ${q[0]} ${q[1]}Z" fill="${c}" stroke="#FFFDF6" stroke-width="2"/>`; }).join("") + disc(68, "#FFFDF6");
+  const bell = deg => `<g transform="rotate(${deg} 100 100)"><rect x="96" y="-10" width="8" height="14" rx="3" fill="#8A6A1F"/><path d="M74 -9a26 21 0 0 1 52 0z" fill="#F6B51D"/><path d="M82 -14a18 13 0 0 1 11 -11" fill="none" stroke="#FFE39A" stroke-width="4" stroke-linecap="round"/></g>`;
+  const foot = s => `<line x1="${100 + s * 58}" y1="176" x2="${100 + s * 74}" y2="204" stroke="#C9473C" stroke-width="13" stroke-linecap="round"/>`;
+  const star = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFE9A8" opacity=".9"/>`;
+  // box：viewBox ／ hl・ml：短針・長針の 長さ ／ red・blue：はりの 色 ／ edge：はりの ふち ／ pin：中心の 丸（外・内）
+  const FACE = {
+    sky:  { box:[0,0,200], hl:37, ml:77, red:"#E0564A", blue:"#2F7BC9", edge:"#FFFFFF", pin:["#243247","#F6B51D"],
+      art:() => disc(99, "#4E9BDD") + disc(89, "#FFFDF6") + disc(48, "#E9F4FC") + ticks({r5:80, r1:82, end:85, c5:"#2F7BC9", c1:"#A9C4DA"}) + numbers(66, "#243247") },
+    ring: { box:[0,0,200], hl:34, ml:56, red:"#E0564A", blue:"#2F7BC9", edge:"#FFFDF6", pin:["#243247","#FFFDF6"],
+      art:() => ringArt() + ticks({r5:58, r1:61, end:65, c5:"#243247", c1:"#93A1AF"}) + numbers(83.5, "#243247") },
+    alarm:{ box:[-17,-24,234], hl:36, ml:75, red:"#E0564A", blue:"#2F7BC9", edge:"#FFFFFF", pin:["#243247","#F6B51D"],
+      art:() => foot(-1) + foot(1) + bell(-36) + bell(36) + disc(99, "#EF6C62") + disc(87, "#FFFDF6") + ticks({r5:77, r1:80, end:83, c5:"#243247", c1:"#A9B4BF"}) + numbers(63.5, "#243247") },
+    night:{ box:[0,0,200], hl:40, ml:80, red:"#FF8A7D", blue:"#7CCBFF", edge:"#1A2C56", pin:["#FFD063","#22386A"],
+      art:() => disc(99, "#F3C556") + disc(92, "#22386A") + disc(53, "#2C4680") + [[74,66,2.4],[128,72,2.8],[82,134,2.6],[130,124,2.2],[60,104,2],[110,142,1.8],[143,98,1.9]].map(a => star(...a)).join("")
+        + ticks({r5:82, r1:85, end:88, c5:"#FFD063", c1:"#8FA6D6"}) + numbers(69, "#FFFFFF") }
+  };
+  // opt.face：絵がら（なければ きょうの 絵がら）
   function clockSVG(h, m, opt){
     opt = opt || {};
-    const size = opt.size || 240, cls = opt.cls || "";
-    const ha = ClockMath.hourAngle(h, m), ma = ClockMath.minuteAngle(m);
-    let ticks = "", nums = "";
-    for(let i = 0; i < 60; i++){
-      const big = i % 5 === 0, a = i * 6 * Math.PI / 180, r1 = big ? 84 : 88, r2 = 93;
-      ticks += `<line x1="${(100 + r1 * Math.sin(a)).toFixed(2)}" y1="${(100 - r1 * Math.cos(a)).toFixed(2)}" x2="${(100 + r2 * Math.sin(a)).toFixed(2)}" y2="${(100 - r2 * Math.cos(a)).toFixed(2)}" class="ck-tick${big ? " big" : ""}"/>`;
-    }
-    for(let n = 1; n <= 12; n++){
-      const a = n * 30 * Math.PI / 180, r = 70;
-      nums += `<text x="${(100 + r * Math.sin(a)).toFixed(2)}" y="${(100 - r * Math.cos(a)).toFixed(2)}" class="ck-num">${n}</text>`;
-    }
-    return `<svg class="ck ${cls}" viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="${ClockMath.fmt(h, m)}">
-      <circle cx="100" cy="100" r="96" class="ck-face"/>${ticks}${nums}
-      <g class="ck-hand-h" transform="rotate(${ha} 100 100)"><line x1="100" y1="112" x2="100" y2="52" /></g>
-      <g class="ck-hand-m" transform="rotate(${ma} 100 100)"><line x1="100" y1="116" x2="100" y2="22" /></g>
-      <circle cx="100" cy="100" r="7" class="ck-pin"/></svg>`;
+    const size = opt.size || 240, cls = opt.cls || "", f = FACE[opt.face || ClockFace.today()], [bx, by, bs] = f.box;
+    return `<svg class="ck ${cls}" viewBox="${bx} ${by} ${bs} ${bs}" width="${size}" height="${size}" role="img" aria-label="${ClockMath.fmt(h, m)}">
+      ${f.art()}
+      ${hand("ck-hand-h", ClockMath.hourAngle(h, m), f.hl, 9, 14, f.red, f.edge)}
+      ${hand("ck-hand-m", ClockMath.minuteAngle(m), f.ml, 13, 4.6, f.blue, f.edge)}
+      ${disc(8, f.pin[0])}${disc(3.2, f.pin[1])}</svg>`;
   }
 
   /* ---------- 針を動かせる時計 ---------- */
@@ -70,10 +122,12 @@
     opt = opt || {};
     this.el = el; this.step = opt.step || 10; this.size = opt.size || 260;
     this.h = opt.h || 12; this.m = opt.m || 0; this.onChange = opt.onChange || function(){};
+    this.face = opt.face || ClockFace.today();   // とちゅうで 日づけが かわっても、うごかして いる 時計の 絵がらは かえない
+    const f = FACE[this.face];
     this.render();
     const svgPoint = ev => {
       const r = this.el.querySelector("svg").getBoundingClientRect();
-      return { x: (ev.clientX - r.left) / r.width * 200 - 100, y: (ev.clientY - r.top) / r.height * 200 - 100 };
+      return { x: (ev.clientX - r.left) / r.width * f.box[2] + f.box[0] - 100, y: (ev.clientY - r.top) / r.height * f.box[2] + f.box[1] - 100 };
     };
     const angleOf = p => (Math.atan2(p.x, -p.y) * 180 / Math.PI + 360) % 360;
     const diff = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
@@ -84,7 +138,7 @@
       const a = angleOf(p);
       // ちかい 針を つかむ（近さが おなじなら 中心から の きょりで えらぶ）
       const dh = diff(a, ClockMath.hourAngle(this.h, this.m)), dm = diff(a, ClockMath.minuteAngle(this.m));
-      drag = (dh + (dist > 60 ? 25 : 0)) < (dm + (dist < 55 ? 25 : 0)) ? "h" : "m";
+      drag = (dh + (dist > f.hl + 12 ? 25 : 0)) < (dm + (dist < f.hl + 7 ? 25 : 0)) ? "h" : "m";
       el.setPointerCapture(ev.pointerId); ev.preventDefault();
       this.dragTo(drag, a);
     });
@@ -111,7 +165,7 @@
   };
   Clock.prototype.addHour = function(d){ const t = ClockMath.add(this.h, this.m, d * 60); this.set(t.h, t.m); };
   Clock.prototype.addMinute = function(d){ const t = ClockMath.add(this.h, this.m, d * this.step); this.set(t.h, t.m); };
-  Clock.prototype.render = function(){ this.el.innerHTML = clockSVG(this.h, this.m, { size: this.size, cls: "ck-live" }); };
+  Clock.prototype.render = function(){ this.el.innerHTML = clockSVG(this.h, this.m, { size: this.size, cls: "ck-live", face: this.face }); };
 
   /* ---------- ドラムロール（上下に スワイプして えらぶ） ---------- */
   // values：えらべる かず。まわりつづける ように 同じ ならびを くりかえして ならべる
@@ -163,6 +217,6 @@
     this.scrollToIndex(Math.floor(this.reps / 2) * n + k, smooth);
   };
 
-  root.ClockMath = ClockMath; root.TimeSlot = TimeSlot; root.clockSVG = clockSVG; root.Clock = Clock; root.Wheel = Wheel;
-  if(typeof module !== "undefined" && module.exports) module.exports = { ClockMath, TimeSlot };
+  root.ClockMath = ClockMath; root.TimeSlot = TimeSlot; root.ClockFace = ClockFace; root.clockSVG = clockSVG; root.Clock = Clock; root.Wheel = Wheel;
+  if(typeof module !== "undefined" && module.exports) module.exports = { ClockMath, TimeSlot, ClockFace, clockSVG };
 })(typeof window !== "undefined" ? window : globalThis);

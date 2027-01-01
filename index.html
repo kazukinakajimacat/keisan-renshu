@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <script src="stickers/stickers.js?v=202611032340"></script>
 <script src="nakama/nakama.js?v=202611032340"></script>
-<script src="clock/clock.js?v=202611032340"></script>
+<script src="clock/clock.js?v=202701011200"></script>
 <script src="chars/pets.js?v=202612300023"></script>
 <script src="drill/patterns.js?v=202611081340"></script>
 <script src="kanji/strokes.js?v=202611032340"></script>
@@ -659,13 +659,7 @@ img,svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-we
 .ck-box{display:flex;justify-content:center;width:100%}
 .ck-box .ck,.ck-live-wrap .ck{width:min(260px,72vw);height:auto}
 .ck-live-wrap{touch-action:none;cursor:grab}
-.ck-face{fill:#FFFDF6;stroke:var(--ink);stroke-width:4}
-.ck-tick{stroke:#9AA6B2;stroke-width:1.2}
-.ck-tick.big{stroke:#3B2F2A;stroke-width:2.6}
-.ck-num{font-family:inherit;font-size:21px;font-weight:900;fill:#2A2420;text-anchor:middle;dominant-baseline:central}
-.ck-hand-h line{stroke:#E0564A;stroke-width:9;stroke-linecap:round}
-.ck-hand-m line{stroke:#2F7BC9;stroke-width:5;stroke-linecap:round}
-.ck-pin{fill:#3B2F2A;stroke:#fff;stroke-width:2}
+.ck-num{font-family:inherit;font-size:20px;font-weight:900;text-anchor:middle;dominant-baseline:central}
 .ck-ans{display:flex;flex-direction:column;gap:10px}
 .ck-row{display:flex;align-items:center;gap:8px}
 .ck-unit{flex:0 0 2.2em;font-weight:900;color:var(--muted);text-align:center}
@@ -5689,7 +5683,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   try{ const m=localStorage.getItem(MODE_KEY); /* さいしょは いつも ホームから */ }catch(e){}
   function renderHome(){
     renderGoal(); renderStickerRow(); renderNk(); renderHistory(); tlRefresh(); renderPg(); renderSets(); KJ.renderParent($("kjBox")); EG.renderParent($("egBox"));
-    if(!$("tileClock").firstChild) $("tileClock").innerHTML = clockSVG(3, 0, {size:52});
+    $("tileClock").innerHTML = clockSVG(3, 0, {size:52});   // 絵がらは 日がわり なので まいかい かきなおす
     setPets(null,null);
     const w = pick(["cat","dog"]), t = (stats.days[todayKey()]||{});
     if(tlOver()){ say(w, w==="cat" ? "きょうは ここまで だにゃ。また あした やろうね！" : "きょうは ここまで。また あした やろう わん！"); return; }
