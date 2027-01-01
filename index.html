@@ -95,6 +95,7 @@ body.course .idk-btn{font-size:14px;padding:3px 14px}
 .set-btn b i{font-style:normal;display:inline-block}
 .set-btn span{font-size:13px;font-weight:700;color:var(--muted)}
 .set-btn:disabled{opacity:.45;cursor:default}
+.set-btn.wide{grid-column:1/-1}
 body.drill-set #drillTop .levels,body.drill-set #superNote,body.drill-set #drillTop .round-label,body.drill-set #track{display:none!important}
 .again{display:inline-block;margin-bottom:8px;font-size:14px;font-weight:700;color:var(--blue);background:var(--frame);border-radius:999px;padding:2px 12px}
 
@@ -1159,6 +1160,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     <div class="sets" id="setRow" hidden>
       <button type="button" class="set-btn" id="setIdk"><b><i>わからなかった</i> <i>もんだい</i></b><span id="setIdkN"></span></button>
       <button type="button" class="set-btn" id="setWeak"><b><i>にがて</i> <i>もんだい</i></b><span id="setWeakN"></span></button>
+      <button type="button" class="set-btn wide" id="setTodo"><b><i>まだの</i> <i>もんだい</i></b><span id="setTodoN"></span></button>
     </div>
   <!-- おうちの方へ：ボタン ひとつ。おすと ポップアップ（paModal）に 記録・むずかしさ・かんじ・更新情報・ご意見 が でる -->
   <button type="button" class="pa-open" id="paOpen" aria-haspopup="dialog"><span>おうちの方へ<em class="new" id="paNew" hidden>New</em></span><i aria-hidden="true">›</i></button>
@@ -2377,7 +2379,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     $("ptag").textContent = p.tag || TYPES[p.type].label;
     const ag=$("againTag");
     ag.hidden = !p.retry && !drillSet;
-    ag.textContent = drillSet ? `${drillSet.kind==="idk" ? "わからなかった もんだい" : "にがて もんだい"} ${drillSet.i} / ${drillSet.n}`
+    ag.textContent = drillSet ? `${SET_NAME[drillSet.kind]} ${drillSet.i} / ${drillSet.n}`
       : p.retry==="miss" ? "もういちど ちょうせん" : "こんどは はやく とけるかな？";
     $("idkBtn").disabled = false;
     qEl.className = "q num " + (p.cls||"");
@@ -2605,8 +2607,12 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
        （シール・もくひょう・20もん にも はいらない）。その もんだいは「わからなかった もんだい」に のこる
      ・わからなかった もんだい：のこった もんだいに もういちど ちょうせん。せいかい したら リストから けす
      ・にがて もんだい：これまでに 2かい いじょう といて、せいかいが 半分 より すくない けいさん（10までの たしざん・ひきざん・3つの かず）
-     どちらも 1かい 10もん まで。ふつうの もんだい と おなじく シール・もくひょう に かぞえる */
+     ・まだの もんだい：ずかんで まだ シールが ない しき（てんせん と みどり）だけ を、ずかんと おなじ しきの かたち で だす。
+       10まで が ぜんぶ おわって から 1けた＋1けた、1けた＋2けた と すすむ（まぜない）。ます けいさん の「10まで」では
+       1+9 や 10−9 など 16この しき が つくれない ので、ここで かならず であえる ように する
+     どれも 1かい 10もん まで。ふつうの もんだい と おなじく シール・もくひょう に かぞえる */
   const IDK_MAX = 60, SET_N = 10;
+  const SET_NAME = {idk:"わからなかった もんだい", weak:"にがて もんだい", todo:"まだの もんだい"};
   // にがて：weak が ある こ は それを つかう。まだ ない こ（まえの きろく）は「2かい いじょう といて せいかいが 半分 より すくない」
   const GRAD_RUN = 3;
   function weakNow(e){ return e.weak != null ? e.weak : ((e.seen||0) >= 2 && (e.seen - (e.miss||0)) / e.seen < 0.5); }
@@ -2653,11 +2659,22 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     for(const t of types){ const p = build(t, f); if(p) return p; }
     return build("plain", f);
   }
+  // まだの もんだい：いま だす はんい（まだ シールが ない しき が のこって いる いちばん やさしい ところ）と その しき
+  function todoNow(){
+    for(const r of ["10","11","12"]){ const list = zkTodo(r); if(list.length) return {r, list}; }
+    return null;
+  }
+  // てんせん（いちども といて いない）を さきに いれて、のこりを みどり で うめる。だす じゅんばん は まぜる
+  function todoPick(list){
+    const dot = shuffle(list.filter(t=>t.w>1)), green = shuffle(list.filter(t=>t.w===1));
+    return shuffle([...dot, ...green].slice(0, SET_N)).map(t=>build("plain", {...t.f}));
+  }
   function renderSets(){
-    const ni = idkList().length, nw = weakList().length;
+    const ni = idkList().length, nw = weakList().length, td = todoNow();
     $("setRow").hidden = false;   // 0もん でも ボタンは だして おく（あることが わかる ように）
     $("setIdkN").textContent = ni ? `${ni}もん` : "いまは ないよ"; $("setIdk").disabled = !ni;
     $("setWeakN").textContent = nw ? `${nw}もん` : "いまは ないよ"; $("setWeak").disabled = !nw;
+    $("setTodoN").textContent = td ? `${rangeLabel(td.r)}の しきが あと ${td.list.length}こ` : "ぜんぶ シールが はれたよ"; $("setTodo").disabled = !td;
   }
   // ちょうせん コーナー は えらんで いた むずかしさ に かかわらず「ふつう」で だす（じかんせいげん なし・ゆっくり とける）。
   // level は おぼえて おく ところ（localStorage）は かえず、おわったら もとに もどす
@@ -2669,10 +2686,13 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     if(drillSet) endSet(false);   // のこって いたら、まず もとの むずかしさ に もどす
     setLv0 = level;
     level = SET_LV; stopTimer(); $("timer").hidden = true;
-    const list = kind==="idk" ? shuffle(idkList()).slice(0, SET_N).map(e=>({...pLoad(e.p), idkKey:e.key}))
+    const td = kind==="todo" ? todoNow() : null;
+    if(td) nrange = td.r;   // 10まで なら 1〜10 の ボタン、10を こえる なら すうじ ボタン で こたえる
+    const list = kind==="todo" ? (td ? todoPick(td.list) : [])
+      : kind==="idk" ? shuffle(idkList()).slice(0, SET_N).map(e=>({...pLoad(e.p), idkKey:e.key}))
       : shuffle(weakList()).slice(0, SET_N).map(weakProblem).filter(Boolean);
     if(!list.length){ level = setLv0; return; }
-    drillSet = {kind, list, i:0, ok:0, n:list.length, lv0:setLv0};
+    drillSet = {kind, list, i:0, ok:0, n:list.length, lv0:setLv0, r:td && td.r};
     round = []; reviewQueue = []; current = null;
     document.body.classList.add("drill-set");
     if(mode !== "drill") setMode("drill", true); else nextProblem();
@@ -2683,7 +2703,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     document.body.classList.remove("drill-set");
     if(toHome) setMode("home");
   }
-  // ちょうせん おわり の え（chars/set/idk01〜03・weak01〜03）。コーナー ごとに ランダム、おなじ え は つづけて ださない
+  // ちょうせん おわり の え（chars/set/idk01〜03・weak01〜03。まだの もんだい は weak の え を つかう）。コーナー ごとに ランダム、おなじ え は つづけて ださない
   const SET_PIC_N = 3, SET_PIC_KEY = "sansu-drill-setpic-v1";
   function pickSetPic(kind){
     let last = {}; try{ last = JSON.parse(localStorage.getItem(SET_PIC_KEY) || "{}"); }catch(e){}
@@ -2692,15 +2712,18 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     return `chars/set/${kind}${String(i+1).padStart(2,"0")}.webp`;
   }
   function finishSet(){
-    const d = drillSet, left = d.kind==="idk" ? idkList().length : weakList().length;
-    const name = d.kind==="idk" ? "わからなかった もんだい" : "にがて もんだい";
-    nkModal({pic:`<img class="nk-mimg pop wide" src="${pickSetPic(d.kind)}" alt="" draggable="false">`,
+    const d = drillSet, todo = d.kind==="todo", name = SET_NAME[d.kind];
+    const left = todo ? zkTodo(d.r).length : d.kind==="idk" ? idkList().length : weakList().length;
+    const rest = todo ? (left ? `シールが まだの しきは あと ${left}こ。<br>すらすら 2かいで シールだよ` : `${rangeLabel(d.r)}の しきに ぜんぶ シールが はれたよ！`)
+      : left ? `${name}は あと ${left}もん` : `${name}は ぜんぶ なくなったよ！`;
+    nkModal({pic:`<img class="nk-mimg pop wide" src="${pickSetPic(todo ? "weak" : d.kind)}" alt="" draggable="false">`,
       title:"ちょうせん おわり！",
-      text:`${d.n}もん ちゅう ${d.ok}もん せいかい！<br>` + (left ? `${name}は あと ${left}もん` : `${name}は ぜんぶ なくなったよ！`),
+      text:`${d.n}もん ちゅう ${d.ok}もん せいかい！<br>` + rest,
       buttons:[{label:"ホームに もどる", onClick:()=>{ setTimeout(()=>endSet(true), 0); }}]});
   }
   $("setIdk").addEventListener("click", ()=>startSet("idk"));
   $("setWeak").addEventListener("click", ()=>startSet("weak"));
+  $("setTodo").addEventListener("click", ()=>startSet("todo"));
   // わからない
   $("idkBtn").addEventListener("click", ()=>{
     const p = current; if(!p || mode!=="drill") return;
@@ -4413,7 +4436,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
       {who:"cat", el:".stkrow", text:"もんだいを とくと シールが もらえるよ。たくさん とくと シールが しんか するにゃ"},
       {who:"dog", el:"#nkRow", text:"これは なかまの たまご。もくひょうを クリアした ひが ふえると、うまれて そだつよ わん"},
       {who:"cat", el:".tiles", text:"ここで あそぶものを えらぶにゃ。けいさん・とけい・かんじ と、あつめた シールを みる ずかん が あるよ"},
-      {who:"dog", el:"#setRow", text:"まちがえた もんだいや「わからない」に した もんだいは、ここで もういちど ちょうせん できるよ わん"},
+      {who:"dog", el:"#setRow", text:"まちがえた もんだいや「わからない」に した もんだいは、ここで もういちど ちょうせん できるよ。「まだの もんだい」は、ずかんに シールが ない しきが でるよ わん"},
       {who:"parent", el:"#paOpen", text:"学習の記録とグラフ、遊ぶ時間の設定、「かんじ」で出す字の選択、計算のむずかしさの説明はここにあります。この案内も、ここからもう一度見られます。"},
       {who:"dog", text:"じゃあ さっそく やってみよう わん！", last:"はじめる"}
     ],
