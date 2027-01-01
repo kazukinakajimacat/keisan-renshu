@@ -4114,7 +4114,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   const nkSp = id => NK_LIST.find(x=>x.id===id) || NK_LIST[0];
   // ちいさい だんかいは すこし おおきく みせる（そだって いる かんじは のこす）
   const NK_SCALE = [1.9, 1.5, 1.15, 1, 1, 1];
-  const NK_IMG_VER = "17";   // なかまの え を さしかえたら ばんごうを あげる（ふるい え が のこらない ように）
+  const NK_IMG_VER = "18";   // なかまの え を さしかえたら ばんごうを あげる（ふるい え が のこらない ように）
   const nkImgSrc = (id, stage, mood) => `nakama/${id}/${NK_STAGES[stage]}_${stage===0 && mood==="s" ? "n" : mood}.webp?v=${NK_IMG_VER}`;
   const dkDate = k => { const [y,m,d]=k.split("-").map(Number); return new Date(y, m-1, d); };
   const dkAdd = (k, n) => { const d=dkDate(k); d.setDate(d.getDate()+n); return dayKey(d); };
@@ -4241,9 +4241,9 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   function heyaShowBox(){
     const box = heyaBox();
     heyaModal({title:"おてがみの ひきだし", text:box.length ? "" : "まだ なにも はいって いないよ", buttons:[{label:"とじる", onClick:()=>heyaSend({shut:true})}],
-      hist:box.length ? `<ul class="heya-box">${box.map((l, i) => `<li><button type="button" data-l="${i}"><img src="nakama/${l.id}/letter.webp" alt=""><span>${escH(heyaName(l))}から<small>${l.at.slice(0,4)}ねん ${jpDay(l.at)}</small></span></button></li>`).join("")}</ul>` : ""});
+      hist:box.length ? `<ul class="heya-box">${box.map((l, i) => `<li><button type="button" data-l="${i}"><img src="nakama/${l.id}/letter.webp?v=${NK_IMG_VER}" alt=""><span>${escH(heyaName(l))}から<small>${l.at.slice(0,4)}ねん ${jpDay(l.at)}</small></span></button></li>`).join("")}</ul>` : ""});
     document.querySelectorAll("#nkMHist [data-l]").forEach(b => b.addEventListener("click", () => { const l = box[+b.dataset.l];
-      heyaModal({pic:nkPicHTML(`nakama/${l.id}/letter.webp`, "pop", 3), title:`${heyaName(l)}からの おてがみ`, text:"「さみしくなって たびに でるね。<br>また どこかで あおうね。」", buttons:[{label:"もどる", onClick:()=>{ heyaShowBox(); return false; }}]}); }));
+      heyaModal({pic:nkPicHTML(`nakama/${l.id}/letter.webp?v=${NK_IMG_VER}`, "pop", 3), title:`${heyaName(l)}からの おてがみ`, text:"「さみしくなって たびに でるね。<br>また どこかで あおうね。」", buttons:[{label:"もどる", onClick:()=>{ heyaShowBox(); return false; }}]}); }));
   }
   /* 12しゅるい ぜんぶ たびだった あと：たびだった 子が 1しゅうかんごとに 1ぴき、ランダムで あそびに くる（げつようびに いれかわる）。
      ひづけから きめるので ほぞん しない（どの たんまつでも おなじ 子）。12しゅうで ぜんいんが 1かいずつ くる。すがたと なまえは たびだった ときの まま（いえでの きろくは つかわない） */
@@ -4277,7 +4277,8 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
   const heyaSend = more => { const f = heyaFrame(); if(f && f.dataset.ok) f.contentWindow.postMessage({...heyaState(), ...more}, "*"); };
   function heyaOpen(){
     if(heyaFrame()){ heyaSend(); return; }
-    const f = document.createElement("iframe"); f.className = "heya"; f.title = "ひとやすみごや"; f.src = "heya/index.html"; $("heyaMain").append(f);
+    // ?v= は、まえの へやが のこらない ように。アプリを 読みなおしても、なかの ページは 10ぷんほど ふるい ままに なる
+    const f = document.createElement("iframe"); f.className = "heya"; f.title = "ひとやすみごや"; f.src = "heya/index.html?v=" + Date.now(); $("heyaMain").append(f);
   }
   window.addEventListener("message", e => {
     const f = heyaFrame(), d = e.data; if(!f || e.source !== f.contentWindow || !d) return;
@@ -4287,7 +4288,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     else if(d.t === "heya-letter"){
       const l = heyaGone(); if(!l) return;
       const nm = escH(heyaName(l));
-      heyaModal({pic:nkPicHTML(`nakama/${l.id}/letter.webp`, "pop", 3), title:"おてがみが おいてあるよ…",
+      heyaModal({pic:nkPicHTML(`nakama/${l.id}/letter.webp?v=${NK_IMG_VER}`, "pop", 3), title:"おてがみが おいてあるよ…",
         text:`「さみしくなって たびに でるね。<br>また どこかで あおうね。」<br>${nm}は いえでしちゃった。<br>${nkNextEggText()}`,
         buttons:[{label:"ひきだしに しまう", onClick:()=>{ stats.nk.letterRead = l.at + l.id; saveStats(); heyaSend(); }}]});
     }
@@ -4713,7 +4714,7 @@ body.course .levels.lvsel .lv{padding:3px 2px;font-size:12px}
     }else if(ev.t==="iede"){
       if(heyaGone()){ setTimeout(nkShowQueue, 0); return; }                 // てがみは おへやで よむ。つぎの たまごが もう きて いる とき（つきを またいだ とき）だけ、ここで しらせる
       const e = ev.e, nm = e.stage===0 ? "たまご" : (e.name || nkSp(e.id).name);
-      nkModal({pic:nkPicHTML(`nakama/${e.id}/letter.webp`, "pop", 3).replace("<img ", `<img onerror="this.onerror=null;this.src='nakama/letter.webp'" `), title:"おてがみが おいてあるよ…",
+      nkModal({pic:nkPicHTML(`nakama/${e.id}/letter.webp?v=${NK_IMG_VER}`, "pop", 3).replace("<img ", `<img onerror="this.onerror=null;this.src='nakama/letter.webp'" `), title:"おてがみが おいてあるよ…",
         text:`「さみしくなって たびに でるね。また どこかで あおうね。」<br>${nm}は いえでしちゃった。<br>${stats.nk.cur ? "あたらしい たまごが とどいて いるよ" : nkNextEggText()}`,
         buttons:[{label:"また あおうね"}]});
     }else setTimeout(nkShowQueue, 0);
